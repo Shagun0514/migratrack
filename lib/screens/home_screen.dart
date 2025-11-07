@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:migraineflutter/widgets/weather_advice_widget.dart'; // 1. Import new widget
+import 'package:migraineflutter/widgets/weather_advice_widget.dart'; // This line will work *after* you fix the widget file
 
-// 2. Convert to StatefulWidget
 class HomeScreen extends StatefulWidget {
   final String userName;
   const HomeScreen({super.key, required this.userName});
@@ -12,11 +11,11 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   
-  // 3. Add state for quick inputs
+  // Add state for quick inputs
   double _waterIntake = 2.0;
   double _sleepHours = 7.0;
   bool _hadAlcohol = false;
-  bool _hadCaffeine = true;
+  bool _hadCaffeine = false; // Default set to false (not ticked)
   bool _didExercise = false;
 
   @override
@@ -34,7 +33,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       body: SingleChildScrollView(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16.0), // Remove horizontal
+          padding: const EdgeInsets.symmetric(vertical: 16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -57,9 +56,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 16),
               
-              // --- 4. NEW: Horizontal Scroller ---
+              // --- Horizontal Scroller ---
               SizedBox(
-                height: 150, // Give the scroller a fixed height
+                height: 150,
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.only(left: 16, right: 8),
@@ -70,7 +69,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       icon: Icons.water_drop_outlined,
                       child: Text('${_waterIntake.toStringAsFixed(1)} L', style: theme.textTheme.headlineSmall),
                       onTap: () async {
-                        // Show a simple slider dialog
                         final newValue = await _showSliderDialog(
                           title: 'Water Intake', value: _waterIntake, min: 0, max: 5, divisions: 10
                         );
@@ -127,7 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 16),
               
-              // --- 5. NEW: Weather Widget ---
+              // --- Weather Widget ---
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: WeatherAdviceWidget(),
@@ -140,7 +138,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // --- 6. NEW: Helper for Quick Input Cards ---
+  // --- Helper for Quick Input Cards ---
   Widget _buildQuickInputCard({
     required ThemeData theme,
     required String title,
@@ -149,7 +147,7 @@ class _HomeScreenState extends State<HomeScreen> {
     required VoidCallback onTap,
   }) {
     return SizedBox(
-      width: 140, // Fixed width for each card
+      width: 140,
       child: Card(
         color: theme.cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -174,7 +172,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
   
-  // --- 7. NEW: Helper for Slider Dialog ---
+  // --- Helper for Slider Dialog ---
   Future<double?> _showSliderDialog({
     required String title,
     required double value,
@@ -185,7 +183,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return showDialog<double>(
       context: context,
       builder: (context) {
-        double localValue = value; // Use a stateful builder to update slider
+        double localValue = value;
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
@@ -224,9 +222,9 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // (This is the same as before, just uses widget.userName)
+  // --- Header Card Helper ---
   Widget _buildHeaderCard(BuildContext context, ThemeData theme) {
-    final String displayName = widget.userName; // Use widget.userName
+    final String displayName = widget.userName;
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       color: theme.cardColor,

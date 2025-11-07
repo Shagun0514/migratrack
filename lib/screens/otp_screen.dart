@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:migraineflutter/screens/otp_verify_screen.dart';
+import 'package:intl_phone_field/intl_phone_field.dart'; // 1. Import new package
 
 class OtpScreen extends StatefulWidget {
   const OtpScreen({super.key});
@@ -9,14 +10,15 @@ class OtpScreen extends StatefulWidget {
 }
 
 class _OtpScreenState extends State<OtpScreen> {
-  // 1. Add a controller for the name
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
-  final _phoneController = TextEditingController();
+  final _phoneController = TextEditingController(); // For the 10-digit part
 
-  // 2. Add error variables for each section
   String? _nameError;
-  String? _authError;
+  String? _emailError; // 2. Add email error
+  String? _phoneError; // 3. Add phone error
+
+  String _fullPhoneNumber = ''; // To store the full number
 
   @override
   void dispose() {
@@ -31,42 +33,44 @@ class _OtpScreenState extends State<OtpScreen> {
     final email = _emailController.text;
     final phone = _phoneController.text;
 
-    // 3. Reset errors
+    // 4. Reset errors
     setState(() {
       _nameError = null;
-      _authError = null;
+      _emailError = null;
+      _phoneError = null;
     });
 
-    // 4. Validation logic
     bool hasError = false;
 
+    // --- 5. New Validation Logic ---
     if (name.isEmpty) {
-      setState(() {
-        _nameError = 'Name is a mandatory field.';
-      });
+      setState(() { _nameError = 'Name is a mandatory field.'; });
       hasError = true;
     }
 
+    // Email/Phone validation
     if (email.isEmpty && phone.isEmpty) {
-      setState(() {
-        _authError = 'Please enter an email OR a phone number.';
-      });
+      setState(() { _emailError = 'Please enter an email OR a phone number.'; });
+      hasError = true;
+    } else if (email.isNotEmpty && phone.isNotEmpty) {
+      setState(() { _emailError = 'Please enter only one field, not both.'; });
+      hasError = true;
+    }
+    // Check email format
+    else if (email.isNotEmpty && !email.endsWith('@gmail.com')) {
+      setState(() { _emailError = 'Must be a valid @gmail.com address.'; });
+      hasError = true;
+    }
+    // Check phone format
+    else if (phone.isNotEmpty && phone.length != 10) {
+      setState(() { _phoneError = 'Number must be 10 digits.'; });
       hasError = true;
     }
 
-    if (email.isNotEmpty && phone.isNotEmpty) {
-      setState(() {
-        _authError = 'Please enter only one field, not both.';
-      });
-      hasError = true;
-    }
+    if (hasError) return; // Stop if any errors
 
-    if (hasError) {
-      return; // Stop here if any errors
-    }
-
-    // 5. If valid, pass the name and identifier to the next screen
-    final String loginIdentifier = email.isNotEmpty ? email : phone;
+    // 6. If valid, pass to next screen
+    final String loginIdentifier = email.isNotEmpty ? email : _fullPhoneNumber;
     
     Navigator.push(
       context,
@@ -101,7 +105,6 @@ class _OtpScreenState extends State<OtpScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // ... (Header text is the same)
               const SizedBox(height: 20),
               Text(
                 'Enter your details',
@@ -118,7 +121,7 @@ class _OtpScreenState extends State<OtpScreen> {
               ),
               const SizedBox(height: 40),
 
-              // --- 6. NEW: Name Field ---
+              // --- Name Field ---
               const Text('Name', style: TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               TextField(
@@ -126,13 +129,13 @@ class _OtpScreenState extends State<OtpScreen> {
                 decoration: inputDecoration.copyWith(
                   hintText: 'Enter your name',
                   prefixIcon: const Icon(Icons.person_outline),
-                  errorText: _nameError, // Show name error
+                  errorText: _nameError,
                 ),
                 keyboardType: TextInputType.name,
               ),
               const SizedBox(height: 20),
 
-              // --- Email Field ---
+              // --- 7. UPDATED: Email Field (with error) ---
               const Text('Email', style: TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               TextField(
@@ -140,12 +143,12 @@ class _OtpScreenState extends State<OtpScreen> {
                 decoration: inputDecoration.copyWith(
                   hintText: 'Enter your email',
                   prefixIcon: const Icon(Icons.email_outlined),
+                  errorText: _emailError,
                 ),
                 keyboardType: TextInputType.emailAddress,
               ),
 
               // --- Separator ---
-              // ... (Separator code is the same)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 20.0),
                 child: Row(
@@ -163,33 +166,24 @@ class _OtpScreenState extends State<OtpScreen> {
                 ),
               ),
 
-              // --- Phone Number Field ---
+              // --- 8. NEW: Phone Number Field ---
               const Text('Phone Number', style: TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              TextField(
+              IntlPhoneField(
                 controller: _phoneController,
                 decoration: inputDecoration.copyWith(
-                  hintText: 'Enter your phone number',
-                  prefixIcon: const Icon(Icons.phone_outlined),
+                  hintText: 'Phone Number',
+                  errorText: _phoneError,
                 ),
+                style: const TextStyle(color: Colors.white),
+                dropdownTextStyle: const TextStyle(color: Colors.white),
+                initialCountryCode: 'IN',
                 keyboardType: TextInputType.phone,
+                onChanged: (phone) {
+                  _fullPhoneNumber = phone.completeNumber;
+                },
               ),
-              const SizedBox(height: 20),
-
-              // 7. NEW: Auth Error Message
-              if (_authError != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 20.0),
-                  child: Text(
-                    _authError!,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.red[400],
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
+              const SizedBox(height: 40),
 
               // --- Send OTP Button ---
               ElevatedButton(

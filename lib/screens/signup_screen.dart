@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:migraineflutter/main_app/app_shell.dart';
+import 'package:migraineflutter/screens/otp_verify_screen.dart'; // 1. Import OTP screen
+import 'package:intl_phone_field/intl_phone_field.dart'; // 2. Import new package
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -11,32 +12,42 @@ class SignUpScreen extends StatefulWidget {
 class _SignUpScreenState extends State<SignUpScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _locationController = TextEditingController(); // 1. Add location controller
+  final _phoneController = TextEditingController(); // This will be for the phone *number*
+  final _locationController = TextEditingController();
 
   String? _nameError;
-  String? _locationError; // 2. Add location error
+  String? _locationError;
+  String? _emailError; // 3. Add email error
+  String? _phoneError; // 4. Add phone error
+
+  String _fullPhoneNumber = ''; // To store the full number with country code
 
   @override
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
-    _locationController.dispose(); // 3. Dispose controller
+    _locationController.dispose();
     super.dispose();
   }
 
   void _createAccount() {
     final name = _nameController.text;
-    final location = _locationController.text; // 4. Get location text
+    final location = _locationController.text;
+    final email = _emailController.text;
+    final phone = _phoneController.text; // This is *just* the 10-digit part
 
-    // 5. Reset errors
+    // 5. Reset all errors
     setState(() {
       _nameError = null;
       _locationError = null;
+      _emailError = null;
+      _phoneError = null;
     });
 
     bool hasError = false;
+
+    // --- 6. New Validation Logic ---
     if (name.isEmpty) {
       setState(() { _nameError = 'Name is a mandatory field.'; });
       hasError = true;
@@ -46,14 +57,34 @@ class _SignUpScreenState extends State<SignUpScreen> {
       hasError = true;
     }
 
-    if (hasError) return; // Stop if errors
+    // Email validation
+    if (email.isEmpty) {
+      setState(() { _emailError = 'Email is mandatory.'; });
+      hasError = true;
+    } else if (!email.endsWith('@gmail.com')) {
+      setState(() { _emailError = 'Must be a valid @gmail.com address.'; });
+      hasError = true;
+    }
 
-    // 6. Pass the name to the AppShell
-    // In a real app, we'd also save the 'location'
-    Navigator.pushReplacement(
+    // Phone validation
+    if (phone.isEmpty) {
+      setState(() { _phoneError = 'Phone number is mandatory.'; });
+      hasError = true;
+    } else if (phone.length != 10) {
+      setState(() { _phoneError = 'Number must be 10 digits.'; });
+      hasError = true;
+    }
+
+    if (hasError) return; // Stop if any errors
+
+    // --- 7. NEW: Navigate to OTP verification ---
+    Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => AppShell(userName: name),
+        builder: (context) => OtpVerifyScreen(
+          userName: name,
+          loginIdentifier: email, // Use email for verification
+        ),
       ),
     );
   }
@@ -81,7 +112,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 20),
-              // --- THIS IS THE CORRECTED CODE ---
               Text(
                 'Let\'s get started',
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
@@ -95,13 +125,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       color: Colors.grey[400],
                     ),
               ),
-              // --- END OF CORRECTION ---
               const SizedBox(height: 40),
 
               // --- Name Field (with error) ---
-              // --- THIS IS THE CORRECTED CODE ---
               const Text('Name', style: TextStyle(fontWeight: FontWeight.bold)),
-              // --- END OF CORRECTION ---
               const SizedBox(height: 8),
               TextField(
                 controller: _nameController,
@@ -139,33 +166,36 @@ class _SignUpScreenState extends State<SignUpScreen> {
               ),
               const SizedBox(height: 20),
               
-              // --- Email Field ---
-              // --- THIS IS THE CORRECTED CODE ---
+              // --- 8. UPDATED: Email Field (with error) ---
               const Text('Email', style: TextStyle(fontWeight: FontWeight.bold)),
-              // --- END OF CORRECTION ---
               const SizedBox(height: 8),
               TextField(
                 controller: _emailController,
                 decoration: inputDecoration.copyWith(
                   hintText: 'Enter your email',
                   prefixIcon: const Icon(Icons.email_outlined),
+                  errorText: _emailError, // Show email error
                 ),
                 keyboardType: TextInputType.emailAddress,
               ),
               const SizedBox(height: 20),
 
-              // --- Phone Number Field ---
-              // --- THIS IS THE CORRECTED CODE ---
+              // --- 9. NEW: Phone Number Field ---
               const Text('Phone Number', style: TextStyle(fontWeight: FontWeight.bold)),
-              // --- END OF CORRECTION ---
               const SizedBox(height: 8),
-              TextField(
-                controller: _phoneController,
+              IntlPhoneField(
+                controller: _phoneController, // Controls the 10-digit part
                 decoration: inputDecoration.copyWith(
-                  hintText: 'Enter your phone number',
-                  prefixIcon: const Icon(Icons.phone_outlined),
+                  hintText: 'Phone Number',
+                  errorText: _phoneError, // Show phone error
                 ),
+                style: const TextStyle(color: Colors.white),
+                dropdownTextStyle: const TextStyle(color: Colors.white),
+                initialCountryCode: 'IN', // Default to India (+91)
                 keyboardType: TextInputType.phone,
+                onChanged: (phone) {
+                  _fullPhoneNumber = phone.completeNumber; // Stores "+91987..."
+                },
               ),
               const SizedBox(height: 40),
 
