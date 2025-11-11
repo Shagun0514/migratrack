@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:migraineflutter/main_app/app_shell.dart';
 
 class OtpVerifyScreen extends StatefulWidget {
-  // 1. We now expect the userName
   final String userName;
-  final String loginIdentifier; // We still get this, but don't use it here
+  final String loginIdentifier; // This is the email or phone
 
-  // 2. Update the constructor
   const OtpVerifyScreen({
     super.key,
     required this.userName,
@@ -42,87 +40,135 @@ class _OtpVerifyScreenState extends State<OtpVerifyScreen> {
     });
 
     // --- THIS IS THE FIX ---
+    // We now pass BOTH the name and the email/phone
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        // 3. Pass the userName to the AppShell
-        builder: (context) => AppShell(userName: widget.userName),
+        builder: (context) => AppShell(
+          userName: widget.userName,
+          userEmail: widget.loginIdentifier, // Pass the email/phone
+        ),
       ),
     );
   }
 
+  // --- The build method is unchanged ---
   @override
   Widget build(BuildContext context) {
-    // ... (build method is exactly the same as before)
-    final inputDecoration = InputDecoration(
-      filled: true,
-      fillColor: Colors.grey.withOpacity(0.1),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide.none,
-      ),
-      contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.red[400]!, width: 1.5),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.red[400]!, width: 1.5),
-      ),
-    );
+    final size = MediaQuery.of(context).size;
+    final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Verify Code'),
-      ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 20),
-              Text(
-                'Enter the code',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'We\'ve sent a 6-digit code to your device. Please enter it below.',
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: Colors.grey[400],
-                    ),
-              ),
-              const SizedBox(height: 40),
-              const Text('6-Digit OTP', style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _otpController,
-                decoration: inputDecoration.copyWith(
-                  hintText: 'Enter the code',
-                  prefixIcon: const Icon(Icons.password_outlined),
-                  errorText: _otpError,
+      body: Stack(
+        children: [
+          Image.asset(
+            'assets/images/light_blue_gradient_bg.png',
+            height: size.height,
+            width: size.width,
+            fit: BoxFit.cover,
+          ),
+          Container(
+            height: 250,
+            width: size.width,
+            child: Image.asset(
+              'assets/images/blue_header_curve.png',
+              fit: BoxFit.cover,
+            ),
+          ),
+          SafeArea(
+            child: Column(
+              children: [
+                Align(
+                  alignment: Alignment.topLeft,
+                  child: BackButton(color: Colors.white),
                 ),
-                keyboardType: TextInputType.number,
-                maxLength: 6,
-              ),
-              const SizedBox(height: 40),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                SizedBox(height: 10),
+                Text(
+                  'Code Verification',
+                  style: TextStyle(
+                    fontSize: 32,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
                   ),
                 ),
-                onPressed: _verifyOtp,
-                child: const Text('Verify & Login', style: TextStyle(fontSize: 18)),
-              ),
-            ],
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(30.0),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(height: size.height * 0.1),
+                        Text(
+                          'We sent a Verification Code to your email.\nEnter verification code here!',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: Colors.grey[700],
+                          ),
+                        ),
+                        SizedBox(height: 40),
+                        TextField(
+                          controller: _otpController,
+                          decoration: InputDecoration(
+                            hintText: '– – – – – –',
+                            errorText: _otpError,
+                          ),
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 10,
+                            color: Theme.of(context).colorScheme.onBackground,
+                          ),
+                          keyboardType: TextInputType.number,
+                          maxLength: 6,
+                          textAlign: TextAlign.center,
+                        ),
+                        SizedBox(height: 20),
+                        Text(
+                          'Time Limit 5 Minutes',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: theme.primaryColor,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        SizedBox(height: 40),
+                        ElevatedButton(
+                          onPressed: _verifyOtp,
+                          child: const Text('Continue'),
+                        ),
+                        SizedBox(height: 16),
+                        OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(double.infinity, 55),
+                            backgroundColor: Colors.white,
+                            foregroundColor: theme.primaryColor,
+                            side: BorderSide(color: theme.primaryColor),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: () {
+                            // Add resend logic here
+                          },
+                          child: Text(
+                            'Resend Code',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

@@ -1,9 +1,5 @@
 import 'package:flutter/material.dart';
-// CHANGE 1: We no longer import AppShell here
-// import 'package:migraineflutter/main_app/app_shell.dart'; 
-
-// CHANGE 2: We import the new login screen
-import 'package:migraineflutter/screens/login_screen.dart';
+import 'package:migraineflutter/screens/login_screen.dart'; 
 
 void main() {
   runApp(const MigraTrackApp());
@@ -14,34 +10,87 @@ class MigraTrackApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const Color primaryBlue = Color(0xFF4A90E2);
+    const Color lightGreyBg = Color(0xFFF9FAFB);
+    const Color darkText = Color(0xFF333333);
+
     return MaterialApp(
       title: 'MigraTrack',
-      theme: ThemeData.dark().copyWith(
-        // Using your theme colors from the screenshot (typo fixed)
-        primaryColor: const Color(0xFF8F82BE),
-        colorScheme: const ColorScheme.dark(
-          primary: Color(0xFF8F82BE), // Main purple
-          secondary: Color(0xFF9370DB), // Lighter purple for FAB
-          onPrimary: Colors.white,
-          onSecondary: Colors.white,
+      
+      theme: ThemeData(
+        fontFamily: 'sans-serif',
+        scaffoldBackgroundColor: lightGreyBg,
+        primaryColor: primaryBlue,
+        colorScheme: const ColorScheme.light(
+          primary: primaryBlue,
+          secondary: Colors.blueAccent,
+          surface: lightGreyBg,
+          onSurface: darkText,
         ),
-        scaffoldBackgroundColor: const Color(0xFF1F1F1F), // Dark background
         appBarTheme: const AppBarTheme(
           elevation: 0,
-          backgroundColor: Colors.transparent, // Transparent app bar
-        ),
-        cardColor: const Color(0xFF2C2C2E), // Card color from your design
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF8F82BE),
-            foregroundColor: Colors.white,
+          backgroundColor: lightGreyBg,
+          foregroundColor: darkText,
+          titleTextStyle: TextStyle(
+            color: darkText,
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
           ),
         ),
-      ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: primaryBlue,
+            foregroundColor: Colors.white,
+            minimumSize: const Size(double.infinity, 55),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            textStyle: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Colors.white,
+          hintStyle: TextStyle(color: Colors.grey[400]),
+          labelStyle: const TextStyle(color: darkText),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey[300]!),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey[300]!),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: primaryBlue, width: 2),
+          ),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Colors.red, width: 1.5),
+          ),
+        ),
+        cardTheme: const CardThemeData(
+          elevation: 1,
+          color: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(16)),
+          ),
+        ), 
 
-      // CHANGE 3: The app's 'home' is now the LoginScreen
-      home: const LoginScreen(),
+        // --- THIS IS THE NEW PART ---
+        floatingActionButtonTheme: const FloatingActionButtonThemeData(
+          backgroundColor: Color(0xFF34C759), // Green from your design
+          foregroundColor: Colors.white,
+          elevation: 4.0,
+        ),
+        // --- END OF NEW PART ---
+      ), 
       
+      home: const LoginScreen(),
       debugShowCheckedModeBanner: false,
     );
   }

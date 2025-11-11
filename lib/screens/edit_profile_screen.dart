@@ -34,7 +34,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       title: Text(title, style: const TextStyle(fontSize: 16)),
       value: value,
       onChanged: onChanged,
-      activeColor: Theme.of(context).colorScheme.primary,
+      activeThumbColor: Theme.of(context).colorScheme.primary,
       contentPadding: EdgeInsets.zero,
     );
   }

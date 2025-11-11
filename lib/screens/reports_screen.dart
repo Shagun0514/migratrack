@@ -12,9 +12,6 @@ class ReportsScreen extends StatefulWidget {
 
 class _ReportsScreenState extends State<ReportsScreen> {
   // --- MOCK DATA ---
-  // In a real app, this data would come from a database.
-  // We simulate data for "This Month" (October) and "Last Month" (September)
-  
   final List<MigraineAttack> _thisMonthData = [
     MigraineAttack(date: DateTime(2025, 10, 3), symptoms: {'Nausea': 2, 'Eye Pain': 1}),
     MigraineAttack(date: DateTime(2025, 10, 5), symptoms: {'Nausea': 1}),
@@ -36,77 +33,160 @@ class _ReportsScreenState extends State<ReportsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final size = MediaQuery.of(context).size;
 
-    // Calculate insights
+    // --- All your existing logic is kept ---
     final int attacksThisMonth = _thisMonthData.length;
     final int attacksLastMonth = _lastMonthData.length;
     final double nauseaThisMonth = _calculateAvgSymptom(_thisMonthData, 'Nausea');
     final double nauseaLastMonth = _calculateAvgSymptom(_lastMonthData, 'Nausea');
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Reports'),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // --- 1. The Bar Chart ---
-            Text(
-              'This Month\'s Migraine Frequency',
-              style: theme.textTheme.titleLarge,
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              height: 250,
-              child: BarChart(
-                _buildWeeklyChartData(theme),
-              ),
-            ),
-            
-            const SizedBox(height: 30),
+      body: Stack(
+        children: [
+          // --- 1. Background Gradient ---
+          Image.asset(
+            'assets/images/light_blue_gradient_bg.png',
+            height: size.height,
+            width: size.width,
+            fit: BoxFit.cover,
+          ),
 
-            // --- 2. The Analysis/Insights ---
-            Text(
-              'Your Monthly Insights',
-              style: theme.textTheme.titleLarge,
-            ),
-            const SizedBox(height: 16),
-            Card(
-              color: theme.cardColor,
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  children: [
-                    _buildInsightRow(
-                      icon: Icons.monitor_heart,
-                      title: 'Total Attacks',
-                      data: '$attacksThisMonth',
-                      change: attacksThisMonth - attacksLastMonth,
-                      unit: 'attacks',
-                      isLowerGood: true,
+          // --- 2. Main UI (Header + Scrollable Body) ---
+          Column(
+            children: [
+              // --- Part 1: The Fixed Header ---
+              _buildHeader(context, theme, size),
+
+              // --- Part 2: The Scrollable Body ---
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Container(
+                    width: double.infinity,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(30),
+                        topRight: Radius.circular(30),
+                      ),
                     ),
-                    const Divider(color: Colors.white24),
-                    _buildInsightRow(
-                      icon: Icons.sick_outlined,
-                      title: 'Avg. Nausea Severity',
-                      data: nauseaThisMonth.toStringAsFixed(1),
-                      change: nauseaThisMonth - nauseaLastMonth,
-                      unit: 'level',
-                      isLowerGood: true,
+                    child: Padding(
+                      padding: const EdgeInsets.all(24.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // --- 1. The Bar Chart ---
+                          Text(
+                            "This Month's Migraine Frequency",
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: theme.colorScheme.onBackground,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          SizedBox(
+                            height: 250,
+                            child: BarChart(
+                              _buildWeeklyChartData(theme),
+                            ),
+                          ),
+                          
+                          const SizedBox(height: 30),
+
+                          // --- 2. The Analysis/Insights ---
+                          Text(
+                            'Your Monthly Insights',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: theme.colorScheme.onBackground,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16.0),
+                              child: Column(
+                                children: [
+                                  _buildInsightRow(
+                                    icon: Icons.monitor_heart,
+                                    title: 'Total Attacks',
+                                    data: '$attacksThisMonth',
+                                    change: attacksThisMonth - attacksLastMonth,
+                                    isLowerGood: true,
+                                  ),
+                                  const Divider(),
+                                  _buildInsightRow(
+                                    icon: Icons.sick_outlined,
+                                    title: 'Avg. Nausea Severity',
+                                    data: nauseaThisMonth.toStringAsFixed(1),
+                                    change: nauseaThisMonth - nauseaLastMonth,
+                                    isLowerGood: true,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
-  // --- Helper function to calculate average symptom ---
+  // --- Helper Widget for the Fixed Header (FIXED) ---
+  Widget _buildHeader(BuildContext context, ThemeData theme, Size size) {
+    const double headerHeight = 150.0; // Shorter header
+    return Container(
+      height: headerHeight,
+      width: size.width,
+      child: Stack(
+        children: [
+          Image.asset(
+            'assets/images/blue_header_curve.png',
+            height: headerHeight,
+            width: size.width,
+            fit: BoxFit.cover,
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      // --- THIS IS THE FIX ---
+                      // 1. Add a BackButton
+                      const BackButton(color: Colors.white), 
+                      const SizedBox(width: 10), // Add spacing
+                      // 2. Align text to the left
+                      const Text( 
+                        'My Reports',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 25,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      // --- END OF FIX ---
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // --- All your logic helper functions are kept (unchanged) ---
+
   double _calculateAvgSymptom(List<MigraineAttack> data, String symptom) {
     if (data.isEmpty) return 0.0;
     double totalSeverity = 0;
@@ -121,18 +201,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
     return (count == 0) ? 0.0 : totalSeverity / count;
   }
 
-  // --- Helper function to build the Insight rows ---
   Widget _buildInsightRow({
     required IconData icon,
     required String title,
     required String data,
     required num change,
-    required String unit,
     bool isLowerGood = true,
   }) {
     final theme = Theme.of(context);
     String changeText = '';
-    Color changeColor = Colors.grey[400]!;
+    Color changeColor = Colors.grey[600]!;
 
     if (change != 0) {
       final String prefix = change > 0 ? '+' : '';
@@ -151,13 +229,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
       padding: const EdgeInsets.symmetric(vertical: 12.0),
       child: Row(
         children: [
-          Icon(icon, color: theme.colorScheme.secondary, size: 30),
+          Icon(icon, color: theme.colorScheme.primary, size: 30),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: theme.textTheme.titleMedium),
+                Text(title, style: theme.textTheme.titleMedium?.copyWith(
+                  color: theme.colorScheme.onBackground
+                )),
                 const SizedBox(height: 4),
                 Text(changeText, style: TextStyle(color: changeColor, fontSize: 14)),
               ],
@@ -175,10 +255,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  // --- Helper function to create the Bar Chart ---
   BarChartData _buildWeeklyChartData(ThemeData theme) {
-    // 1. Group attacks by week
-    List<int> weeklyTotals = [0, 0, 0, 0]; // Week 1, 2, 3, 4
+    List<int> weeklyTotals = [0, 0, 0, 0];
     for (var attack in _thisMonthData) {
       if (attack.date.day <= 7) weeklyTotals[0]++;
       else if (attack.date.day <= 14) weeklyTotals[1]++;
@@ -208,7 +286,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               }
               return Padding(
                 padding: const EdgeInsets.only(top: 10.0),
-                child: Text(text, style: TextStyle(color: Colors.grey[400], fontSize: 14)),
+                child: Text(text, style: TextStyle(color: Colors.grey[600], fontSize: 14)),
               );
             },
           ),

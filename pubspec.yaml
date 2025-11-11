@@ -14,7 +14,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-
+    
+  intl: ^0.18.1 # Add this line or ensure it's up-to-date
   # Your Packages
   table_calendar: ^3.0.9
   fl_chart: ^0.66.2
@@ -27,17 +28,19 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
 
-  # The "flutter_lints" package below contains a set of recommended lints
-  # to encourage good coding practices.
   flutter_lints: ^3.0.0
-
-# For information on the generic Dart part of this file, see the
-# following page: https://dart.dev/tools/pub/pubspec
 
 # The following section is specific to Flutter packages.
 flutter:
 
-  # The following line ensures that the Material Icons font is
-  # included with your application, so that you can use the icons in
-  # the material Icons class.
   uses-material-design: true
+
+  # This is your existing assets section
+  assets:
+    - assets/images/
+
+  # ---- ADD THIS SECTION ----
+  fonts:
+    - family: MigraTrackFont  # This is the name you'll use in your code
+      fonts:
+        - asset: assets/fonts/BERNHC.TTF # This is the exact file path

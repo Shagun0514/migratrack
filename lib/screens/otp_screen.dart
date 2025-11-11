@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:migraineflutter/screens/otp_verify_screen.dart';
-import 'package:intl_phone_field/intl_phone_field.dart'; // 1. Import new package
+import 'package:intl_phone_field/intl_phone_field.dart';
+import 'package:migraineflutter/screens/signup_screen.dart'; // Import for the "Sign Up" link
 
 class OtpScreen extends StatefulWidget {
   const OtpScreen({super.key});
@@ -10,15 +11,16 @@ class OtpScreen extends StatefulWidget {
 }
 
 class _OtpScreenState extends State<OtpScreen> {
+  // --- All your existing logic is kept ---
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
-  final _phoneController = TextEditingController(); // For the 10-digit part
+  final _phoneController = TextEditingController();
 
   String? _nameError;
-  String? _emailError; // 2. Add email error
-  String? _phoneError; // 3. Add phone error
+  String? _emailError;
+  String? _phoneError;
 
-  String _fullPhoneNumber = ''; // To store the full number
+  String _fullPhoneNumber = '';
 
   @override
   void dispose() {
@@ -28,12 +30,12 @@ class _OtpScreenState extends State<OtpScreen> {
     super.dispose();
   }
 
+  // --- All your validation logic is kept ---
   void _sendOtp() {
     final name = _nameController.text;
     final email = _emailController.text;
     final phone = _phoneController.text;
 
-    // 4. Reset errors
     setState(() {
       _nameError = null;
       _emailError = null;
@@ -42,13 +44,10 @@ class _OtpScreenState extends State<OtpScreen> {
 
     bool hasError = false;
 
-    // --- 5. New Validation Logic ---
     if (name.isEmpty) {
       setState(() { _nameError = 'Name is a mandatory field.'; });
       hasError = true;
     }
-
-    // Email/Phone validation
     if (email.isEmpty && phone.isEmpty) {
       setState(() { _emailError = 'Please enter an email OR a phone number.'; });
       hasError = true;
@@ -56,20 +55,17 @@ class _OtpScreenState extends State<OtpScreen> {
       setState(() { _emailError = 'Please enter only one field, not both.'; });
       hasError = true;
     }
-    // Check email format
     else if (email.isNotEmpty && !email.endsWith('@gmail.com')) {
       setState(() { _emailError = 'Must be a valid @gmail.com address.'; });
       hasError = true;
     }
-    // Check phone format
     else if (phone.isNotEmpty && phone.length != 10) {
       setState(() { _phoneError = 'Number must be 10 digits.'; });
       hasError = true;
     }
 
-    if (hasError) return; // Stop if any errors
+    if (hasError) return;
 
-    // 6. If valid, pass to next screen
     final String loginIdentifier = email.isNotEmpty ? email : _fullPhoneNumber;
     
     Navigator.push(
@@ -83,122 +79,189 @@ class _OtpScreenState extends State<OtpScreen> {
     );
   }
 
+  // Helper widget to build the labels
+  Widget _buildFormLabel(String title) {
+    return Text(
+      title,
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        color: Colors.grey[600],
+      ),
+    );
+  }
+
+  // --- NEW Build Method ---
   @override
   Widget build(BuildContext context) {
-    final inputDecoration = InputDecoration(
-      filled: true,
-      fillColor: Colors.grey.withOpacity(0.1),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide.none,
-      ),
-      contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
-    );
+    final size = MediaQuery.of(context).size;
+    final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Login with OTP'),
-      ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 20),
-              Text(
-                'Enter your details',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'We\'ll send a one-time password to your email or phone.',
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: Colors.grey[400],
-                    ),
-              ),
-              const SizedBox(height: 40),
-
-              // --- Name Field ---
-              const Text('Name', style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _nameController,
-                decoration: inputDecoration.copyWith(
-                  hintText: 'Enter your name',
-                  prefixIcon: const Icon(Icons.person_outline),
-                  errorText: _nameError,
-                ),
-                keyboardType: TextInputType.name,
-              ),
-              const SizedBox(height: 20),
-
-              // --- 7. UPDATED: Email Field (with error) ---
-              const Text('Email', style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _emailController,
-                decoration: inputDecoration.copyWith(
-                  hintText: 'Enter your email',
-                  prefixIcon: const Icon(Icons.email_outlined),
-                  errorText: _emailError,
-                ),
-                keyboardType: TextInputType.emailAddress,
-              ),
-
-              // --- Separator ---
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 20.0),
-                child: Row(
-                  children: [
-                    Expanded(child: Divider(color: Colors.grey[700])),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                      child: Text(
-                        'OR',
-                        style: TextStyle(color: Colors.grey[400]),
-                      ),
-                    ),
-                    Expanded(child: Divider(color: Colors.grey[700])),
-                  ],
-                ),
-              ),
-
-              // --- 8. NEW: Phone Number Field ---
-              const Text('Phone Number', style: TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              IntlPhoneField(
-                controller: _phoneController,
-                decoration: inputDecoration.copyWith(
-                  hintText: 'Phone Number',
-                  errorText: _phoneError,
-                ),
-                style: const TextStyle(color: Colors.white),
-                dropdownTextStyle: const TextStyle(color: Colors.white),
-                initialCountryCode: 'IN',
-                keyboardType: TextInputType.phone,
-                onChanged: (phone) {
-                  _fullPhoneNumber = phone.completeNumber;
-                },
-              ),
-              const SizedBox(height: 40),
-
-              // --- Send OTP Button ---
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                onPressed: _sendOtp,
-                child: const Text('Send OTP', style: TextStyle(fontSize: 18)),
-              ),
-            ],
+      body: Stack(
+        children: [
+          // --- 1. Background Gradient ---
+          Image.asset(
+            'assets/images/light_blue_gradient_bg.png',
+            height: size.height,
+            width: size.width,
+            fit: BoxFit.cover,
           ),
-        ),
+
+          // --- 2. Blue Header Curve (Fixed for web) ---
+          Align(
+            alignment: Alignment.topCenter,
+            child: Image.asset(
+              'assets/images/blue_header_curve.png',
+              width: size.width,
+              fit: BoxFit.fitWidth,
+            ),
+          ),
+
+          // --- 3. Main Form Content ---
+          SafeArea(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  // --- Header with Back Button ---
+                  const Align(
+                    alignment: Alignment.topLeft,
+                    child: BackButton(color: Colors.white),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Sign In', // Changed from "Sign Up"
+                    style: TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 180), // Pushes card down
+
+                  // --- White Card Form ---
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 24),
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.1),
+                          blurRadius: 10,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // --- Name ---
+                        _buildFormLabel('Name'),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: _nameController,
+                          decoration: InputDecoration(
+                            hintText: 'Enter your name',
+                            prefixIcon: const Icon(Icons.person_outline),
+                            errorText: _nameError,
+                          ),
+                          keyboardType: TextInputType.name,
+                        ),
+                        const SizedBox(height: 20),
+
+                        // --- Email ---
+                        _buildFormLabel('Email'),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: _emailController,
+                          decoration: InputDecoration(
+                            hintText: 'Enter your email',
+                            prefixIcon: const Icon(Icons.email_outlined),
+                            errorText: _emailError,
+                          ),
+                          keyboardType: TextInputType.emailAddress,
+                        ),
+
+                        // --- "OR" Divider ---
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 20.0),
+                          child: Row(
+                            children: [
+                              Expanded(child: Divider(color: Colors.grey[300])),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                                child: Text('OR', style: TextStyle(color: Colors.grey[500])),
+                              ),
+                              Expanded(child: Divider(color: Colors.grey[300])),
+                            ],
+                          ),
+                        ),
+
+                        // --- Phone Number ---
+                        _buildFormLabel('Phone Number'),
+                        const SizedBox(height: 8),
+                        IntlPhoneField(
+                          controller: _phoneController,
+                          decoration: InputDecoration(
+                            hintText: 'Phone Number',
+                            errorText: _phoneError,
+                          ),
+                          initialCountryCode: 'IN',
+                          keyboardType: TextInputType.phone,
+                          onChanged: (phone) {
+                            _fullPhoneNumber = phone.completeNumber;
+                          },
+                        ),
+                        const SizedBox(height: 30),
+                        
+                        // --- Send OTP Button ---
+                        ElevatedButton(
+                          onPressed: _sendOtp,
+                          child: const Text('Send OTP'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // --- "Sign Up" Link ---
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        "Don't have an account? ",
+                        style: TextStyle(color: Colors.grey[600], fontSize: 15),
+                      ),
+                      TextButton(
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                        onPressed: () {
+                          // Navigate to Sign Up screen
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const SignUpScreen(),
+                            ),
+                          );
+                        },
+                        child: Text(
+                          'Sign up',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: theme.primaryColor,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

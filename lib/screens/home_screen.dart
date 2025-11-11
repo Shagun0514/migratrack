@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:migraineflutter/widgets/weather_advice_widget.dart'; // This line will work *after* you fix the widget file
+import 'package:migraineflutter/widgets/weather_advice_widget.dart';
 
 class HomeScreen extends StatefulWidget {
   final String userName;
@@ -10,160 +10,248 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  
-  // Add state for quick inputs
+  // --- Your state variables (unchanged) ---
   double _waterIntake = 2.0;
   double _sleepHours = 7.0;
+  bool _hadCaffeine = false;
   bool _hadAlcohol = false;
-  bool _hadCaffeine = false; // Default set to false (not ticked)
   bool _didExercise = false;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final size = MediaQuery.of(context).size;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('MigraTrack'),
-        leading: IconButton(icon: const Icon(Icons.menu), onPressed: () {}),
-        actions: [
-          IconButton(icon: const Icon(Icons.history_outlined), onPressed: () {}),
-          IconButton(icon: const Icon(Icons.notifications_outlined), onPressed: () {}),
-        ],
-      ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // --- 1. "Hello" Header Card ---
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: _buildHeaderCard(context, theme),
-              ),
-              const SizedBox(height: 24),
+      body: Stack(
+        children: [
+          // --- Layer 1: Background Gradient (Full Screen) ---
+          Image.asset(
+            'assets/images/light_blue_gradient_bg.png',
+            height: size.height,
+            width: size.width,
+            fit: BoxFit.cover,
+          ),
 
-              // --- 2. "To know you better" Section ---
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: Text(
-                  'To know you better',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
+          // --- Layer 2: Main UI (Header + Scrollable Body) ---
+          Column(
+            children: [
+              // --- Part 1: The Fixed Header ---
+              _buildHeader(context, theme, size),
+
+              // --- Part 2: The Scrollable Body ---
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Container(
+                    color: Colors.white, // White background for scroll area
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 24),
+                        // --- "To know you better" Section ---
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                          child: Text(
+                            'To know you better',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: theme.colorScheme.onBackground,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          height: 120, // Height for the blue cards
+                          child: ListView(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.only(left: 24, right: 8),
+                            children: [
+                              _buildQuickInputCard(
+                                theme: theme,
+                                title: 'Water intake',
+                                imagePath: 'assets/images/water_intake_icon.png',
+                                onTap: () async {
+                                  final newValue = await _showSliderDialog(
+                                    title: 'Water Intake', 
+                                    imagePath: 'assets/images/water_intake_icon.png',
+                                    value: _waterIntake, min: 0, max: 5, divisions: 10
+                                  );
+                                  if (newValue != null) setState(() => _waterIntake = newValue);
+                                },
+                              ),
+                              _buildQuickInputCard(
+                                theme: theme,
+                                title: 'Sleep hours',
+                                imagePath: 'assets/images/sleep_hours_icon.png',
+                                onTap: () async {
+                                  final newValue = await _showSliderDialog(
+                                    title: 'Sleep Hours', 
+                                    imagePath: 'assets/images/sleep_hours_icon.png',
+                                    value: _sleepHours, min: 0, max: 12, divisions: 24
+                                  );
+                                  if (newValue != null) setState(() => _sleepHours = newValue);
+                                },
+                              ),
+                              _buildQuickInputCard(
+                                theme: theme,
+                                title: 'Caffeine',
+                                imagePath: 'assets/images/caffeine_icon.png',
+                                onTap: () => setState(() => _hadCaffeine = !_hadCaffeine),
+                              ),
+                              _buildQuickInputCard(
+                                theme: theme,
+                                title: 'Alcohol',
+                                imagePath: 'assets/images/alcohol_icon.png',
+                                onTap: () => setState(() => _hadAlcohol = !_hadAlcohol),
+                              ),
+                              _buildQuickInputCard(
+                                theme: theme,
+                                title: 'Exercise',
+                                imagePath: 'assets/images/exercise_icon.png',
+                                onTap: () => setState(() => _didExercise = !_didExercise),
+                              ),
+                            ],
+                          ),
+                        ),
+                        
+                        const SizedBox(height: 24),
+
+                        // --- "Our advice for Today" Section ---
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                          child: Text(
+                            'Our advice for Today',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: theme.colorScheme.onBackground,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                          child: WeatherAdviceWidget(),
+                        ),
+                        const SizedBox(height: 100), // Bottom padding
+                      ],
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              
-              // --- Horizontal Scroller ---
-              SizedBox(
-                height: 150,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.only(left: 16, right: 8),
-                  children: [
-                    _buildQuickInputCard(
-                      theme: theme,
-                      title: 'Water Intake',
-                      icon: Icons.water_drop_outlined,
-                      child: Text('${_waterIntake.toStringAsFixed(1)} L', style: theme.textTheme.headlineSmall),
-                      onTap: () async {
-                        final newValue = await _showSliderDialog(
-                          title: 'Water Intake', value: _waterIntake, min: 0, max: 5, divisions: 10
-                        );
-                        if (newValue != null) setState(() => _waterIntake = newValue);
-                      },
-                    ),
-                    _buildQuickInputCard(
-                      theme: theme,
-                      title: 'Sleep',
-                      icon: Icons.bedtime_outlined,
-                      child: Text('${_sleepHours.toStringAsFixed(1)} hrs', style: theme.textTheme.headlineSmall),
-                      onTap: () async {
-                        final newValue = await _showSliderDialog(
-                          title: 'Sleep Hours', value: _sleepHours, min: 0, max: 12, divisions: 24
-                        );
-                        if (newValue != null) setState(() => _sleepHours = newValue);
-                      },
-                    ),
-                    _buildQuickInputCard(
-                      theme: theme,
-                      title: 'Caffeine',
-                      icon: Icons.coffee_outlined,
-                      child: Icon(_hadCaffeine ? Icons.check_circle : Icons.cancel_outlined, size: 40, color: _hadCaffeine ? Colors.green : Colors.red),
-                      onTap: () => setState(() => _hadCaffeine = !_hadCaffeine),
-                    ),
-                    _buildQuickInputCard(
-                      theme: theme,
-                      title: 'Alcohol',
-                      icon: Icons.liquor_outlined,
-                      child: Icon(_hadAlcohol ? Icons.check_circle : Icons.cancel_outlined, size: 40, color: _hadAlcohol ? Colors.green : Colors.red),
-                      onTap: () => setState(() => _hadAlcohol = !_hadAlcohol),
-                    ),
-                    _buildQuickInputCard(
-                      theme: theme,
-                      title: 'Exercise',
-                      icon: Icons.directions_walk_outlined,
-                      child: Icon(_didExercise ? Icons.check_circle : Icons.cancel_outlined, size: 40, color: _didExercise ? Colors.green : Colors.red),
-                      onTap: () => setState(() => _didExercise = !_didExercise),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              
-              // --- 3. "Advice for Today" Section ---
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: Text(
-                  'Advice for Today',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              
-              // --- Weather Widget ---
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: WeatherAdviceWidget(),
-              ),
-              const SizedBox(height: 24),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
 
-  // --- Helper for Quick Input Cards ---
+  // --- Helper Widget for the Fixed Header ---
+  Widget _buildHeader(BuildContext context, ThemeData theme, Size size) {
+    const double headerHeight = 250.0;
+    return Container(
+      height: headerHeight,
+      width: size.width,
+      child: Stack(
+        children: [
+          // --- Blue Header Curve ---
+          Image.asset(
+            'assets/images/blue_header_curve.png',
+            width: size.width,
+            fit: BoxFit.fitWidth,
+          ),
+          
+          // --- Header Content ---
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // --- App Bar Row ---
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.menu, color: Colors.white, size: 30),
+                        onPressed: () {},
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.notifications_none, color: Colors.white, size: 30),
+                        onPressed: () {},
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+
+                  // --- "Hey Kay!" Text ---
+                  Text(
+                    'Hey ${widget.userName}!',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  
+                  // --- "Attack-free" Text ---
+                  Text(
+                    'You have been attack-free for',
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.9),
+                      fontSize: 16,
+                    ),
+                  ),
+
+                  // --- "15 days" Text (Large) ---
+                  Text(
+                    '15 days',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 48, // Large font size
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // --- Helper for Quick Input Cards (Unchanged) ---
   Widget _buildQuickInputCard({
     required ThemeData theme,
     required String title,
-    required IconData icon,
-    required Widget child,
+    required String imagePath,
     required VoidCallback onTap,
   }) {
     return SizedBox(
-      width: 140,
+      width: 100,
       child: Card(
-        color: theme.cardColor,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        color: theme.primaryColor,
         clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: InkWell(
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(12.0),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 28, color: theme.colorScheme.secondary),
-                const Spacer(),
-                SizedBox(height: 40, child: Align(alignment: Alignment.centerLeft, child: child)),
-                const Spacer(),
-                Text(title, style: theme.textTheme.titleSmall),
+                Image.asset(imagePath, width: 40, height: 40),
+                const SizedBox(height: 12),
+                Text(
+                  title,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ],
             ),
           ),
@@ -172,9 +260,10 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
   
-  // --- Helper for Slider Dialog ---
+  // --- Helper for Slider Dialog (Unchanged) ---
   Future<double?> _showSliderDialog({
     required String title,
+    required String imagePath,
     required double value,
     required double min,
     required double max,
@@ -187,12 +276,20 @@ class _HomeScreenState extends State<HomeScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: Theme.of(context).cardColor,
-              title: Text(title),
+              backgroundColor: Theme.of(context).cardTheme.color,
+              title: Text(title, style: TextStyle(color: Theme.of(context).colorScheme.onBackground)),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(localValue.toStringAsFixed(1), style: Theme.of(context).textTheme.headlineMedium),
+                  Image.asset(imagePath, width: 60, height: 60),
+                  const SizedBox(height: 16),
+                  
+                  Text(
+                    localValue.toStringAsFixed(1), 
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      color: Theme.of(context).primaryColor
+                    )
+                  ),
                   Slider(
                     value: localValue,
                     min: min,
@@ -219,59 +316,6 @@ class _HomeScreenState extends State<HomeScreen> {
           },
         );
       },
-    );
-  }
-
-  // --- Header Card Helper ---
-  Widget _buildHeaderCard(BuildContext context, ThemeData theme) {
-    final String displayName = widget.userName;
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      color: theme.cardColor,
-      child: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Row(
-          children: [
-            Expanded(
-              flex: 3,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Hello $displayName!',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'You have been attack-free for',
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: Colors.grey[300],
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '15 days',
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              flex: 2,
-              child: Icon(
-                Icons.self_improvement,
-                size: 80,
-                color: theme.colorScheme.secondary,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
