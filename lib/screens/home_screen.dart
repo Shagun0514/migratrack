@@ -32,6 +32,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       body: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 16.0),
           child: Column(
@@ -61,6 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 height: 150,
                 child: ListView(
                   scrollDirection: Axis.horizontal,
+                  physics: const ClampingScrollPhysics(),
                   padding: const EdgeInsets.only(left: 16, right: 8),
                   children: [
                     _buildQuickInputCard(
@@ -126,10 +128,14 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 16),
               
               // --- Weather Widget ---
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: WeatherAdviceWidget(),
-              ),
+              // Add constrained height with internal scroll
+// Weather Widget - No height constraint
+Padding(
+  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+  child: const WeatherAdviceWidget(),
+),
+
+
               const SizedBox(height: 24),
             ],
           ),

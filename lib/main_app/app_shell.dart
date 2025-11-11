@@ -45,45 +45,39 @@ class _AppShellState extends State<AppShell> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: _widgetOptions.elementAt(_selectedIndex),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _openAddAttackScreen,
-        backgroundColor: Theme.of(context).colorScheme.secondary,
-        child: const Icon(Icons.add, color: Colors.white, size: 30),
+Widget build(BuildContext context) {
+  return Scaffold(
+    body: _widgetOptions.elementAt(_selectedIndex),
+    // floatingActionButton removed - we'll add it to Reports screen instead
+    bottomNavigationBar: BottomAppBar(
+      // Removed shape and notchMargin since no floating button
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: <Widget>[
+          IconButton(
+            icon: Icon(Icons.home_filled, size: 28),
+            color: _selectedIndex == 0
+                ? Theme.of(context).colorScheme.primary
+                : Colors.grey,
+            onPressed: () => _onItemTapped(0),
+          ),
+          IconButton(
+            icon: Icon(Icons.bar_chart_outlined, size: 28),
+            color: _selectedIndex == 1
+                ? Theme.of(context).colorScheme.primary
+                : Colors.grey,
+            onPressed: () => _onItemTapped(1),
+          ),
+          IconButton(
+            icon: Icon(Icons.person_outline, size: 28),
+            color: _selectedIndex == 2
+                ? Theme.of(context).colorScheme.primary
+                : Colors.grey,
+            onPressed: () => _onItemTapped(2),
+          ),
+        ],
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar: BottomAppBar(
-        shape: const CircularNotchedRectangle(),
-        notchMargin: 8.0,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: <Widget>[
-            IconButton(
-              icon: Icon(Icons.home_filled, size: 28),
-              color: _selectedIndex == 0
-                  ? Theme.of(context).colorScheme.primary
-                  : Colors.grey,
-              onPressed: () => _onItemTapped(0),
-            ),
-            IconButton(
-              icon: Icon(Icons.bar_chart_outlined, size: 28),
-              color: _selectedIndex == 1
-                  ? Theme.of(context).colorScheme.primary
-                  : Colors.grey,
-              onPressed: () => _onItemTapped(1),
-            ),
-            IconButton(
-              icon: Icon(Icons.person_outline, size: 28),
-              color: _selectedIndex == 2
-                  ? Theme.of(context).colorScheme.primary
-                  : Colors.grey,
-              onPressed: () => _onItemTapped(2),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+    ),
+  );
+}
 }
