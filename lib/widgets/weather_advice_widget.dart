@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'dart:math';
 
 class WeatherAdviceWidget extends StatefulWidget {
-  const WeatherAdviceWidget({super.key});
+  // --- Removed the period-tracking properties ---
+  const WeatherAdviceWidget({ super.key });
 
   @override
   State<WeatherAdviceWidget> createState() => _WeatherAdviceWidgetState();
@@ -17,6 +18,8 @@ class _WeatherAdviceWidgetState extends State<WeatherAdviceWidget> {
     super.initState();
     _fetchWeatherData();
   }
+  
+  // --- Removed period tracking logic ---
 
   void _fetchWeatherData() {
     final mockData = {
@@ -26,20 +29,19 @@ class _WeatherAdviceWidgetState extends State<WeatherAdviceWidget> {
       'humidity_forecast_3hr': 90.0,
       'temp_now': 22.0,
       'temp_forecast_3hr': 28.0,
-      'temp_static': 22.0,
-      'humidity_static': 65.0,
     };
 
     Future.delayed(const Duration(seconds: 1), () {
-      List<Map<String, String>> generatedAlerts = _generateAlerts(mockData);
+      List<Map<String, String>> weatherAlerts = _generateWeatherAlerts(mockData);
+      
       setState(() {
-        _alerts = generatedAlerts;
+        _alerts = weatherAlerts; // Only show weather alerts
         _isLoading = false;
       });
     });
   }
 
-  List<Map<String, String>> _generateAlerts(Map<String, double> data) {
+  List<Map<String, String>> _generateWeatherAlerts(Map<String, double> data) {
     final List<Map<String, String>> alerts = [];
     final pressureNow = data['pressure_now']!;
     final pressure24hAgo = data['pressure_24_hours_ago']!;
@@ -47,9 +49,7 @@ class _WeatherAdviceWidgetState extends State<WeatherAdviceWidget> {
     final humidityForecast = data['humidity_forecast_3hr']!;
     final tempNow = data['temp_now']!;
     final tempForecast = data['temp_forecast_3hr']!;
-    final humidityStatic = data['humidity_static']!;
-    final tempStatic = data['temp_static']!;
-
+    
     if (pressureNow < (pressure24hAgo - 5)) {
       alerts.add({
         'title': 'Drop in biometric pressure detected',

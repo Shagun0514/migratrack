@@ -1,9 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:intl/intl.dart';
+import 'package:migraineflutter/models/daily_log.dart';
 
 class AddAttackScreen extends StatefulWidget {
-  const AddAttackScreen({super.key});
+  final Map<DateTime, DailyLog> dailyLogs;
+  final Map<DateTime, DateTimeRange> savedAttacks;
+  final Function(DateTimeRange) onSaveAttack;
+
+  const AddAttackScreen({
+    super.key,
+    required this.dailyLogs,
+    required this.savedAttacks,
+    required this.onSaveAttack,
+  });
 
   @override
   State<AddAttackScreen> createState() => _AddAttackScreenState();
@@ -11,12 +21,12 @@ class AddAttackScreen extends StatefulWidget {
 
 class _AddAttackScreenState extends State<AddAttackScreen> {
   // --- State Variables ---
-  final List<DateTimeRange> _savedAttacks = [];
   DateTime _focusedDay = DateTime.now();
   DateTime? _startDate;
   DateTime? _endDate;
   RangeSelectionMode _rangeSelectionMode = RangeSelectionMode.toggledOn;
   
+  DailyLog? _selectedDayLog;
   final Map<String, int> _selectedSymptoms = {};
   final List<String> _symptoms = [
     'Nausea', 'Lightheadedness', 'Blurred Vision', 'Eye Pain', 'Neck Pain', 
@@ -26,34 +36,32 @@ class _AddAttackScreenState extends State<AddAttackScreen> {
   // --- Calendar Functions ---
   void _onDaySelected(DateTime selectedDay, DateTime focusedDay) {
     if (_startDate == null) {
-      setState(() {
-        _startDate = selectedDay;
-        _endDate = selectedDay;
-        _focusedDay = focusedDay;
-      });
+      _startDate = selectedDay;
+      _endDate = selectedDay;
     } else if (_startDate != null && _endDate == _startDate) {
       if (selectedDay.isAfter(_startDate!)) {
-        setState(() {
-          _endDate = selectedDay;
-          _focusedDay = focusedDay;
-        });
+        _endDate = selectedDay;
       } else {
-        setState(() {
-          _startDate = selectedDay;
-          _endDate = selectedDay;
-          _focusedDay = focusedDay;
-        });
+        _startDate = selectedDay;
       }
     } else {
-      setState(() {
-        _startDate = selectedDay;
-        _endDate = selectedDay;
-        _focusedDay = focusedDay;
-      });
+      _startDate = selectedDay;
+      _endDate = selectedDay;
     }
+    _focusedDay = focusedDay;
+
+    final dateKey = DateTime(selectedDay.year, selectedDay.month, selectedDay.day);
+    final todayKey = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+
+    if (isSameDay(dateKey, todayKey)) {
+      _selectedDayLog = widget.dailyLogs[dateKey];
+    } else {
+      _selectedDayLog = null;
+    }
+    setState(() {});
   }
 
-  // --- Symptom Severity Pop-up Function ---
+  // --- Symptom Severity Pop-up Function (FIXED) ---
   void _showSeverityDialog(String symptom) {
     showDialog(
       context: context,
@@ -100,11 +108,12 @@ class _AddAttackScreenState extends State<AddAttackScreen> {
       );
       return;
     }
+    widget.onSaveAttack(DateTimeRange(start: _startDate!, end: _endDate!));
     setState(() {
-      _savedAttacks.add(DateTimeRange(start: _startDate!, end: _endDate!));
       _startDate = null;
       _endDate = null;
       _selectedSymptoms.clear();
+      _selectedDayLog = null;
     });
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Attack saved!'), backgroundColor: Colors.green),
@@ -120,21 +129,15 @@ class _AddAttackScreenState extends State<AddAttackScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          // --- 1. Background Gradient ---
           Image.asset(
             'assets/images/light_blue_gradient_bg.png',
             height: size.height,
             width: size.width,
             fit: BoxFit.cover,
           ),
-
-          // --- 2. Main UI (Header + Scrollable Body) ---
           Column(
             children: [
-              // --- Part 1: The Fixed Header ---
               _buildHeader(context, theme, size),
-
-              // --- Part 2: The Scrollable Body ---
               Expanded(
                 child: SingleChildScrollView(
                   child: Container(
@@ -160,7 +163,6 @@ class _AddAttackScreenState extends State<AddAttackScreen> {
                           ),
                           const SizedBox(height: 16),
                           
-                          // --- NEW CALENDAR ---
                           Card(
                             clipBehavior: Clip.antiAlias,
                             elevation: 0,
@@ -196,7 +198,7 @@ class _AddAttackScreenState extends State<AddAttackScreen> {
                                 ),
                                 titleTextStyle: const TextStyle(fontSize: 0), 
                               ),
-
+                              
                               calendarBuilders: CalendarBuilders(
                                 headerTitleBuilder: (context, day) {
                                   return Row(
@@ -218,24 +220,20 @@ class _AddAttackScreenState extends State<AddAttackScreen> {
                                     ),
                                   );
                                 },
-                                markerBuilder: (context, day, events) {
-                                  bool isSaved = _savedAttacks.any((range) =>
-                                      (day.isAfter(range.start) || isSameDay(day, range.start)) &&
-                                      (day.isBefore(range.end) || isSameDay(day, range.end)));
-                                  
-                                  if (isSaved) {
-                                    return Center(
-                                      child: Container(
-                                        width: 40,
-                                        height: 40,
-                                        decoration: BoxDecoration(
-                                          border: Border.all(color: theme.primaryColor, width: 2),
-                                          shape: BoxShape.circle,
-                                        ),
+                                
+                                defaultBuilder: (context, day, focusedDay) {
+                                  // Check if this day is a saved attack
+                                  final dateKey = DateTime(day.year, day.month, day.day);
+                                  if (widget.savedAttacks.containsKey(dateKey)) {
+                                    return Container(
+                                      decoration: BoxDecoration(
+                                        border: Border.all(color: theme.primaryColor, width: 2),
+                                        shape: BoxShape.circle,
                                       ),
+                                      child: Center(child: Text(day.day.toString())),
                                     );
                                   }
-                                  return null;
+                                  return null; // Use default
                                 },
                               ),
                             ),
@@ -283,9 +281,13 @@ class _AddAttackScreenState extends State<AddAttackScreen> {
                               );
                             }).toList(),
                           ),
+                          
+                          if (_selectedDayLog != null)
+                            _buildDailyLogSummary(_selectedDayLog!, theme),
+                          
                           const SizedBox(height: 40),
 
-                          // --- Save Button ---
+                          // --- Save Attack Button ---
                           ElevatedButton(
                             onPressed: _saveAttack,
                             child: const Text('Save Attack'),
@@ -303,10 +305,10 @@ class _AddAttackScreenState extends State<AddAttackScreen> {
     );
   }
 
-  // --- Helper Widget for the Fixed Header (FIXED) ---
+  // --- All other helper functions are here ---
+
   Widget _buildHeader(BuildContext context, ThemeData theme, Size size) {
     const double headerHeight = 150.0;
-    
     return Container(
       height: headerHeight,
       width: size.width,
@@ -320,7 +322,7 @@ class _AddAttackScreenState extends State<AddAttackScreen> {
           ),
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.only(left: 16.0, right: 24.0), // Adjusted padding
+              padding: const EdgeInsets.only(left: 16.0, right: 24.0),
               child: Column(
                 children: [
                   Row(
@@ -330,24 +332,20 @@ class _AddAttackScreenState extends State<AddAttackScreen> {
                         onPressed: () => Navigator.pop(context),
                       ),
                       const SizedBox(width: 10),
-                      // --- THIS IS THE FIX ---
-                      // 1. Wrap the Text in an Expanded
                       const Expanded(
                         child: Text(
-                          'Having a Migraine Attack?',
+                          'Log a New Attack',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 25,
+                            fontSize: 22,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                       ),
-                      // 2. Add your new image
                       Image.asset(
                         'assets/images/doctor_clipboard_icon.png',
                         height: 60,
                       )
-                      // --- END OF FIX ---
                     ],
                   ),
                 ],
@@ -357,5 +355,56 @@ class _AddAttackScreenState extends State<AddAttackScreen> {
         ],
       ),
     );
+  }
+
+  Widget _buildDailyLogSummary(DailyLog log, ThemeData theme) {
+    return Container(
+      margin: const EdgeInsets.only(top: 30.0),
+      padding: const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: Colors.grey[100],
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "Today's Log",
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: theme.colorScheme.onBackground,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _buildLogSummaryRow(theme, Icons.water_drop_outlined, 'Water Intake', '${log.waterIntake.toStringAsFixed(1)} L'),
+          _buildLogSummaryRow(theme, Icons.bedtime_outlined, 'Sleep', '${log.sleepHours.toStringAsFixed(1)} hrs'),
+          _buildLogSummaryRow(theme, Icons.coffee_outlined, 'Caffeine', log.hadCaffeine ? 'Yes' : 'No'),
+          _buildLogSummaryRow(theme, Icons.liquor_outlined, 'Alcohol', log.hadAlcohol ? 'Yes' : 'No'),
+          _buildLogSummaryRow(theme, Icons.directions_walk_outlined, 'Exercise', log.didExercise ? 'Yes' : 'No'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLogSummaryRow(ThemeData theme, IconData icon, String title, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      child: Row(
+        children: [
+          Icon(icon, color: theme.primaryColor, size: 20),
+          const SizedBox(width: 12),
+          Text('$title:', style: const TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(width: 8),
+          Text(value),
+        ],
+      ),
+    );
+  }
+
+  bool isSameDay(DateTime? a, DateTime? b) {
+    if (a == null || b == null) {
+      return false;
+    }
+    return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 }

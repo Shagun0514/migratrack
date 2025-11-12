@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:migraineflutter/models/daily_log.dart'; 
 import 'package:migraineflutter/screens/home_screen.dart';
 import 'package:migraineflutter/screens/reports_screen.dart';
 import 'package:migraineflutter/screens/profile_screen.dart';
 import 'package:migraineflutter/screens/add_attack_screen.dart';
-import 'package:migraineflutter/screens/chatbot_screen.dart';
+import 'package:migraineflutter/screens/chatbot_screen.dart'; 
 
 class AppShell extends StatefulWidget {
   final String userName;
-  final String userEmail; // 1. Add userEmail
+  final String userEmail; 
 
   const AppShell({
     super.key, 
     required this.userName, 
-    required this.userEmail, // 2. Make it required
+    required this.userEmail, 
   });
 
   @override
@@ -21,23 +22,27 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _selectedIndex = 0;
-  late final List<Widget> _widgetOptions;
 
-  @override
-  void initState() {
-    super.initState();
-    _widgetOptions = <Widget>[
-      HomeScreen(userName: widget.userName),
-      ReportsScreen(key: PageStorageKey('ReportsScreen')),
-      ChatbotScreen(key: PageStorageKey('ChatbotScreen')),
-      
-      // 3. Pass BOTH name and email to ProfileScreen
-      ProfileScreen(
-        key: PageStorageKey('ProfileScreen'), 
-        userName: widget.userName,
-        userEmail: widget.userEmail,
-      ),
-    ];
+  // --- OUR APP'S CENTRAL DATA ---
+  final Map<DateTime, DailyLog> _dailyLogs = {};
+  final Map<DateTime, DateTimeRange> _savedMigraines = {};
+  // --- END OF DATA ---
+
+  // --- DATA UPDATE FUNCTIONS ---
+  void _updateDailyLog(DateTime date, DailyLog log) {
+    final dateKey = DateTime(date.year, date.month, date.day);
+    setState(() {
+      _dailyLogs[dateKey] = log;
+    });
+  }
+  
+  void _saveNewAttack(DateTimeRange attackRange) {
+    setState(() {
+      for (int i = 0; i <= attackRange.end.difference(attackRange.start).inDays; i++) {
+        final dateKey = DateTime(attackRange.start.year, attackRange.start.month, attackRange.start.day + i);
+        _savedMigraines[dateKey] = attackRange;
+      }
+    });
   }
 
   void _onItemTapped(int index) {
@@ -50,7 +55,11 @@ class _AppShellState extends State<AppShell> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => const AddAttackScreen(),
+        builder: (context) => AddAttackScreen(
+          dailyLogs: _dailyLogs,
+          savedAttacks: _savedMigraines,
+          onSaveAttack: _saveNewAttack,
+        ),
         fullscreenDialog: true,
       ),
     );
@@ -58,8 +67,24 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    
+    final List<Widget> widgetOptions = <Widget>[
+      HomeScreen(
+        userName: widget.userName,
+        dailyLogs: _dailyLogs,
+        updateDailyLog: _updateDailyLog, 
+      ),
+      ReportsScreen(key: PageStorageKey('ReportsScreen')),
+      ChatbotScreen(key: PageStorageKey('ChatbotScreen')),
+      ProfileScreen(
+        key: PageStorageKey('ProfileScreen'), 
+        userName: widget.userName,
+        userEmail: widget.userEmail,
+      ),
+    ];
+
     return Scaffold(
-      body: _widgetOptions[_selectedIndex],
+      body: widgetOptions[_selectedIndex], 
       floatingActionButton: FloatingActionButton(
         onPressed: _openAddAttackScreen,
         child: const Icon(Icons.add, color: Colors.white, size: 30),
