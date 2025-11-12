@@ -79,7 +79,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           Text(
                             "This Month's Migraine Frequency",
                             style: theme.textTheme.titleLarge?.copyWith(
-                              color: theme.colorScheme.onBackground,
+                              color: theme.colorScheme.onSurface,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -97,7 +97,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           Text(
                             'Your Monthly Insights',
                             style: theme.textTheme.titleLarge?.copyWith(
-                              color: theme.colorScheme.onBackground,
+                              color: theme.colorScheme.onSurface,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -142,7 +142,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   // --- Helper Widget for the Fixed Header (FIXED) ---
   Widget _buildHeader(BuildContext context, ThemeData theme, Size size) {
     const double headerHeight = 150.0; // Shorter header
-    return Container(
+    return SizedBox(
       height: headerHeight,
       width: size.width,
       child: Stack(
@@ -153,19 +153,19 @@ class _ReportsScreenState extends State<ReportsScreen> {
             width: size.width,
             fit: BoxFit.cover,
           ),
-          SafeArea(
+          const SafeArea(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              padding: EdgeInsets.symmetric(horizontal: 16.0),
               child: Column(
                 children: [
                   Row(
                     children: [
                       // --- THIS IS THE FIX ---
                       // 1. Add a BackButton
-                      const BackButton(color: Colors.white), 
-                      const SizedBox(width: 10), // Add spacing
+                      BackButton(color: Colors.white), 
+                      SizedBox(width: 10), // Add spacing
                       // 2. Align text to the left
-                      const Text( 
+                      Text( 
                         'My Reports',
                         style: TextStyle(
                           color: Colors.white,
@@ -236,7 +236,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: theme.textTheme.titleMedium?.copyWith(
-                  color: theme.colorScheme.onBackground
+                  color: theme.colorScheme.onSurface
                 )),
                 const SizedBox(height: 4),
                 Text(changeText, style: TextStyle(color: changeColor, fontSize: 14)),
@@ -258,20 +258,21 @@ class _ReportsScreenState extends State<ReportsScreen> {
   BarChartData _buildWeeklyChartData(ThemeData theme) {
     List<int> weeklyTotals = [0, 0, 0, 0];
     for (var attack in _thisMonthData) {
-      if (attack.date.day <= 7) weeklyTotals[0]++;
-      else if (attack.date.day <= 14) weeklyTotals[1]++;
+      if (attack.date.day <= 7) {
+        weeklyTotals[0]++;
+      } else if (attack.date.day <= 14) weeklyTotals[1]++;
       else if (attack.date.day <= 21) weeklyTotals[2]++;
       else weeklyTotals[3]++;
     }
 
     return BarChartData(
       alignment: BarChartAlignment.spaceAround,
-      gridData: FlGridData(show: false),
+      gridData: const FlGridData(show: false),
       borderData: FlBorderData(show: false),
       titlesData: FlTitlesData(
-        leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+        leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+        topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+        rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
         bottomTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,

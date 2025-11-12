@@ -82,12 +82,12 @@ class _OtpVerifyScreenState extends State<OtpVerifyScreen> {
           ),
 
           // --- 3. Header Title and Back Button ---
-          SafeArea(
+          const SafeArea(
             child: Row(
               children: [
-                const BackButton(color: Colors.white),
-                const SizedBox(width: 10),
-                const Text(
+                BackButton(color: Colors.white),
+                SizedBox(width: 10),
+                Text(
                   'Code Verification',
                   style: TextStyle(
                     color: Colors.white,
@@ -104,7 +104,7 @@ class _OtpVerifyScreenState extends State<OtpVerifyScreen> {
           // and padded from the top to "float" it down.
           SingleChildScrollView(
             // This padding pushes the card down from the top
-            padding: EdgeInsets.only(
+            padding: const EdgeInsets.only(
               top: 285, // <-- Adjust this value to move it up or down
               left: 24,
               right: 24,
@@ -150,7 +150,7 @@ class _OtpVerifyScreenState extends State<OtpVerifyScreen> {
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 10,
-                        color: theme.colorScheme.onBackground,
+                        color: theme.colorScheme.onSurface,
                       ),
                       keyboardType: TextInputType.number,
                       maxLength: 6,
@@ -181,7 +181,7 @@ class _OtpVerifyScreenState extends State<OtpVerifyScreen> {
                       onPressed: () {
                         // Add resend logic here
                       },
-                      child: Text(
+                      child: const Text(
                         'Resend Code',
                         style: TextStyle(
                           fontSize: 18,

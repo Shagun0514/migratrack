@@ -74,10 +74,10 @@ class _AppShellState extends State<AppShell> {
         dailyLogs: _dailyLogs,
         updateDailyLog: _updateDailyLog, 
       ),
-      ReportsScreen(key: PageStorageKey('ReportsScreen')),
-      ChatbotScreen(key: PageStorageKey('ChatbotScreen')),
+      const ReportsScreen(key: PageStorageKey('ReportsScreen')),
+      const ChatbotScreen(key: PageStorageKey('ChatbotScreen')),
       ProfileScreen(
-        key: PageStorageKey('ProfileScreen'), 
+        key: const PageStorageKey('ProfileScreen'), 
         userName: widget.userName,
         userEmail: widget.userEmail,
       ),

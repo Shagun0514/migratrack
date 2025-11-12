@@ -113,7 +113,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // --- Helper Widget for the Fixed Header with User Info ---
   Widget _buildHeaderWithUserInfo(BuildContext context, ThemeData theme, Size size) {
     const double headerHeight = 250.0;
-    return Container(
+    return SizedBox(
       height: headerHeight,
       width: size.width,
       child: Stack(
@@ -147,7 +147,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   // --- User Profile Section ---
                   Row(
                     children: [
-                      CircleAvatar(
+                      const CircleAvatar(
                         radius: 40,
                         backgroundColor: Colors.white,
                         backgroundImage: AssetImage('assets/images/placeholder_profile.png'), // Using your logo as a placeholder
@@ -226,7 +226,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Text(
                   title,
                   style: theme.textTheme.titleMedium?.copyWith(
-                    color: isLogout ? Colors.red : theme.colorScheme.onBackground,
+                    color: isLogout ? Colors.red : theme.colorScheme.onSurface,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

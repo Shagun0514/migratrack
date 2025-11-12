@@ -36,7 +36,7 @@ class DailyLog {
     bool? didExercise,
   }) {
     return DailyLog(
-      date: this.date,
+      date: date,
       waterIntake: waterIntake ?? this.waterIntake,
       sleepHours: sleepHours ?? this.sleepHours,
       hadCaffeine: hadCaffeine ?? this.hadCaffeine,

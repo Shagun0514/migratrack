@@ -67,7 +67,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Text(
                             'To know you better',
                             style: theme.textTheme.titleLarge?.copyWith(
-                              color: theme.colorScheme.onBackground,
+                              color: theme.colorScheme.onSurface,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -169,14 +169,14 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Text(
                             'Our advice for Today',
                             style: theme.textTheme.titleLarge?.copyWith(
-                              color: theme.colorScheme.onBackground,
+                              color: theme.colorScheme.onSurface,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                         ),
                         const SizedBox(height: 16),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 24.0),
                           child: WeatherAdviceWidget(), // Pass nothing
                         ),
                         const SizedBox(height: 100),
@@ -195,7 +195,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // --- Helper Widget for the Fixed Header ---
   Widget _buildHeader(BuildContext context, ThemeData theme, Size size) {
     const double headerHeight = 250.0;
-    return Container(
+    return SizedBox(
       height: headerHeight,
       width: size.width,
       child: Stack(
@@ -242,9 +242,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       fontSize: 16,
                     ),
                   ),
-                  Text(
+                  const Text(
                     '15 days',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Colors.white,
                       fontSize: 48,
                       fontWeight: FontWeight.bold,
@@ -324,7 +324,7 @@ class _HomeScreenState extends State<HomeScreen> {
           builder: (context, setDialogState) {
             return AlertDialog(
               backgroundColor: Theme.of(context).cardTheme.color,
-              title: Text(title, style: TextStyle(color: Theme.of(context).colorScheme.onBackground)),
+              title: Text(title, style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -437,7 +437,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 20),
                     
                     DropdownButtonFormField<String>(
-                      value: selectedExercise,
+                      initialValue: selectedExercise,
                       items: exerciseOptions.map((String value) {
                         return DropdownMenuItem<String>(
                           value: value,

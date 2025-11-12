@@ -107,7 +107,7 @@ class _WeatherAdviceWidgetState extends State<WeatherAdviceWidget> {
                             Text(
                               title,
                               style: theme.textTheme.titleMedium?.copyWith(
-                                color: theme.colorScheme.onBackground,
+                                color: theme.colorScheme.onSurface,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
