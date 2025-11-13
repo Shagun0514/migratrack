@@ -6,12 +6,15 @@ class HomeScreen extends StatefulWidget {
   final String userName;
   final Map<DateTime, DailyLog> dailyLogs;
   final Function(DateTime, DailyLog) updateDailyLog;
+  // 1. Accept the attack data
+  final Map<DateTime, DateTimeRange> savedAttacks;
 
   const HomeScreen({
     super.key, 
     required this.userName,
     required this.dailyLogs,
     required this.updateDailyLog,
+    required this.savedAttacks, // 2. Add to constructor
   });
 
   @override
@@ -28,6 +31,30 @@ class _HomeScreenState extends State<HomeScreen> {
   DailyLog get _todayLog {
     return widget.dailyLogs[_todayKey] ?? DailyLog.defaults(_todayKey);
   }
+
+  // --- 3. NEW: Function to calculate days ---
+  String _calculateDaysAttackFree() {
+    if (widget.savedAttacks.isEmpty) {
+      return "..."; // Show this if no attacks are logged yet
+    }
+
+    // Get all attack dates
+    final attackDates = widget.savedAttacks.keys.toList();
+    
+    // Sort them to find the most recent (latest) one
+    attackDates.sort((a, b) => b.compareTo(a)); 
+    final lastAttackDate = attackDates.first;
+
+    // Get today's date (with time reset to 00:00)
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    
+    // Calculate the difference in days
+    final difference = today.difference(lastAttackDate).inDays;
+    
+    return difference.toString();
+  }
+  // --- END OF NEW FUNCTION ---
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Column(
             children: [
-              _buildHeader(context, theme, size),
+              _buildHeader(context, theme, size), // This will now use the function
               Expanded(
                 child: SingleChildScrollView(
                   child: Container(
@@ -67,7 +94,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Text(
                             'To know you better',
                             style: theme.textTheme.titleLarge?.copyWith(
-                              color: theme.colorScheme.onSurface,
+                              color: theme.colorScheme.onBackground,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -79,6 +106,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             scrollDirection: Axis.horizontal,
                             padding: const EdgeInsets.only(left: 24, right: 8),
                             children: [
+                              // --- All your Quick Input Cards ---
                               _buildQuickInputCard(
                                 theme: theme,
                                 title: 'Water intake',
@@ -169,15 +197,15 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Text(
                             'Our advice for Today',
                             style: theme.textTheme.titleLarge?.copyWith(
-                              color: theme.colorScheme.onSurface,
+                              color: theme.colorScheme.onBackground,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                         ),
                         const SizedBox(height: 16),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 24.0),
-                          child: WeatherAdviceWidget(), // Pass nothing
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                          child: WeatherAdviceWidget(),
                         ),
                         const SizedBox(height: 100),
                       ],
@@ -192,10 +220,15 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // --- Helper Widget for the Fixed Header ---
+  // --- Helper Widget for the Fixed Header (UPDATED) ---
   Widget _buildHeader(BuildContext context, ThemeData theme, Size size) {
     const double headerHeight = 250.0;
-    return SizedBox(
+    
+    // --- 4. Call the calculation function ---
+    final String days = _calculateDaysAttackFree();
+    final String dayLabel = (days == "1") ? "day" : "days";
+
+    return Container(
       height: headerHeight,
       width: size.width,
       child: Stack(
@@ -242,14 +275,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       fontSize: 16,
                     ),
                   ),
-                  const Text(
-                    '15 days',
-                    style: TextStyle(
+                  
+                  // --- 5. Display the dynamic text ---
+                  Text(
+                    days == "..." ? days : "$days $dayLabel", // Show "..." or "5 days"
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 48,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+                  // --- END OF FIX ---
                 ],
               ),
             ),
@@ -259,7 +295,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // --- Helper for Quick Input Cards ---
+  // --- Helper for Quick Input Cards (Unchanged) ---
   Widget _buildQuickInputCard({
     required ThemeData theme,
     required String title,
@@ -306,7 +342,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
   
-  // --- Helper for Slider Dialog ---
+  // --- Helper for Slider Dialog (Unchanged) ---
   Future<double?> _showSliderDialog({
     required String title,
     required String imagePath,
@@ -324,7 +360,7 @@ class _HomeScreenState extends State<HomeScreen> {
           builder: (context, setDialogState) {
             return AlertDialog(
               backgroundColor: Theme.of(context).cardTheme.color,
-              title: Text(title, style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
+              title: Text(title, style: TextStyle(color: Theme.of(context).colorScheme.onBackground)),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -365,7 +401,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // --- Helper for Yes/No Toggle Dialogs ---
+  // --- Helper for Yes/No Toggle Dialogs (Unchanged) ---
   Future<bool?> _showToggleDialog({
     required String title,
     required String imagePath,
@@ -411,7 +447,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // --- Helper for Exercise Dialog ---
+  // --- Helper for Exercise Dialog (Unchanged) ---
   Future<Map<String, dynamic>?> _showExerciseDialog() {
     String selectedExercise = 'Walking';
     double duration = 30;
@@ -437,7 +473,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 20),
                     
                     DropdownButtonFormField<String>(
-                      initialValue: selectedExercise,
+                      value: selectedExercise,
                       items: exerciseOptions.map((String value) {
                         return DropdownMenuItem<String>(
                           value: value,
