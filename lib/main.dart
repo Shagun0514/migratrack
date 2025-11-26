@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:migraineflutter/screens/login_screen.dart'; 
+import 'package:migraineflutter/screens/login_screen.dart';
 
 void main() {
   runApp(const MigraTrackApp());
@@ -16,7 +16,6 @@ class MigraTrackApp extends StatelessWidget {
 
     return MaterialApp(
       title: 'MigraTrack',
-      
       theme: ThemeData(
         fontFamily: 'sans-serif',
         scaffoldBackgroundColor: lightGreyBg,
@@ -79,7 +78,7 @@ class MigraTrackApp extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(16)),
           ),
-        ), 
+        ),
 
         // --- THIS IS THE NEW PART ---
         floatingActionButtonTheme: const FloatingActionButtonThemeData(
@@ -88,8 +87,7 @@ class MigraTrackApp extends StatelessWidget {
           elevation: 4.0,
         ),
         // --- END OF NEW PART ---
-      ), 
-      
+      ),
       home: const LoginScreen(),
       debugShowCheckedModeBanner: false,
     );

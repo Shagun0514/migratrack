@@ -45,29 +45,37 @@ class _OtpScreenState extends State<OtpScreen> {
     bool hasError = false;
 
     if (name.isEmpty) {
-      setState(() { _nameError = 'Name is a mandatory field.'; });
+      setState(() {
+        _nameError = 'Name is a mandatory field.';
+      });
       hasError = true;
     }
     if (email.isEmpty && phone.isEmpty) {
-      setState(() { _emailError = 'Please enter an email OR a phone number.'; });
+      setState(() {
+        _emailError = 'Please enter an email OR a phone number.';
+      });
       hasError = true;
     } else if (email.isNotEmpty && phone.isNotEmpty) {
-      setState(() { _emailError = 'Please enter only one field, not both.'; });
+      setState(() {
+        _emailError = 'Please enter only one field, not both.';
+      });
       hasError = true;
-    }
-    else if (email.isNotEmpty && !email.endsWith('@gmail.com')) {
-      setState(() { _emailError = 'Must be a valid @gmail.com address.'; });
+    } else if (email.isNotEmpty && !email.endsWith('@gmail.com')) {
+      setState(() {
+        _emailError = 'Must be a valid @gmail.com address.';
+      });
       hasError = true;
-    }
-    else if (phone.isNotEmpty && phone.length != 10) {
-      setState(() { _phoneError = 'Number must be 10 digits.'; });
+    } else if (phone.isNotEmpty && phone.length != 10) {
+      setState(() {
+        _phoneError = 'Number must be 10 digits.';
+      });
       hasError = true;
     }
 
     if (hasError) return;
 
     final String loginIdentifier = email.isNotEmpty ? email : _fullPhoneNumber;
-    
+
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -191,8 +199,10 @@ class _OtpScreenState extends State<OtpScreen> {
                             children: [
                               Expanded(child: Divider(color: Colors.grey[300])),
                               Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                                child: Text('OR', style: TextStyle(color: Colors.grey[500])),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12.0),
+                                child: Text('OR',
+                                    style: TextStyle(color: Colors.grey[500])),
                               ),
                               Expanded(child: Divider(color: Colors.grey[300])),
                             ],
@@ -215,7 +225,7 @@ class _OtpScreenState extends State<OtpScreen> {
                           },
                         ),
                         const SizedBox(height: 30),
-                        
+
                         // --- Send OTP Button ---
                         ElevatedButton(
                           onPressed: _sendOtp,
@@ -241,7 +251,7 @@ class _OtpScreenState extends State<OtpScreen> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => const SignUpScreen(),
+                              builder: (context) => const SignupScreen(),
                             ),
                           );
                         },

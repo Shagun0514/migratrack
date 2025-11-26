@@ -71,12 +71,12 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     Here is the user's current data summary:
     $context
     """;
-    
+
     // 3. Get the response
     try {
       // THIS IS NOW A SIMULATED CALL
       final response = await _getSimulatedResponse(systemPrompt, text);
-      
+
       // 4. Add the AI's response
       setState(() {
         _messages.add(ChatMessage(text: response, isUser: false));
@@ -96,7 +96,8 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   }
 
   // --- THIS IS THE SIMULATED API CALL ---
-  Future<String> _getSimulatedResponse(String systemPrompt, String userQuery) async {
+  Future<String> _getSimulatedResponse(
+      String systemPrompt, String userQuery) async {
     // We print the prompt to the console so you can see what data the AI *would* get
     print("--- AI PROMPT ---");
     print(systemPrompt);
@@ -124,19 +125,20 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
       // Get the 3 most recent logs
       final sortedLogs = widget.dailyLogs.entries.toList()
         ..sort((a, b) => b.key.compareTo(a.key));
-      
+
       logSummary += 'Recent Logs:\n';
       for (var logEntry in sortedLogs.take(3)) {
         final date = DateFormat.yMd().format(logEntry.key);
         final log = logEntry.value;
-        logSummary += 
-          '- $date: Sleep: ${log.sleepHours}hrs, Water: ${log.waterIntake}L, Caffeine: ${log.hadCaffeine}, Alcohol: ${log.hadAlcohol}, Exercise: ${log.didExercise}\n';
+        logSummary +=
+            '- $date: Sleep: ${log.sleepHours}hrs, Water: ${log.waterIntake}L, Caffeine: ${log.hadCaffeine}, Alcohol: ${log.hadAlcohol}, Exercise: ${log.didExercise}\n';
       }
     }
 
     String attackSummary = 'No migraine attacks recorded yet.';
     if (widget.savedAttacks.isNotEmpty) {
-      attackSummary = 'Total migraine attacks recorded: ${widget.savedAttacks.length}\n';
+      attackSummary =
+          'Total migraine attacks recorded: ${widget.savedAttacks.length}\n';
     }
 
     return '$logSummary\n$attackSummary';
@@ -157,7 +159,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('MigraTrack AI Assistant'),
@@ -174,16 +176,14 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                 // Show a loading bubble at the end if loading
                 if (_isLoading && index == _messages.length) {
                   return _buildChatBubble(
-                    ChatMessage(text: '...', isUser: false),
-                    theme
-                  );
+                      ChatMessage(text: '...', isUser: false), theme);
                 }
                 final message = _messages[index];
                 return _buildChatBubble(message, theme);
               },
             ),
           ),
-          
+
           // --- Text Input Area ---
           _buildTextInput(theme),
         ],
@@ -193,10 +193,12 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
 
   // --- UI Helper for Chat Bubbles ---
   Widget _buildChatBubble(ChatMessage message, ThemeData theme) {
-    final align = message.isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start;
+    final align =
+        message.isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start;
     final color = message.isUser ? theme.primaryColor : theme.cardTheme.color;
-    final textColor = message.isUser ? Colors.white : theme.colorScheme.onBackground;
-    
+    final textColor =
+        message.isUser ? Colors.white : theme.colorScheme.onBackground;
+
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 8.0),
       child: Column(
@@ -209,12 +211,17 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
               borderRadius: BorderRadius.only(
                 topLeft: const Radius.circular(20),
                 topRight: const Radius.circular(20),
-                bottomLeft: message.isUser ? const Radius.circular(20) : const Radius.circular(0),
-                bottomRight: message.isUser ? const Radius.circular(0) : const Radius.circular(20),
+                bottomLeft: message.isUser
+                    ? const Radius.circular(20)
+                    : const Radius.circular(0),
+                bottomRight: message.isUser
+                    ? const Radius.circular(0)
+                    : const Radius.circular(20),
               ),
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10.0, horizontal: 16.0),
+              padding:
+                  const EdgeInsets.symmetric(vertical: 10.0, horizontal: 16.0),
               child: Text(
                 message.text,
                 style: TextStyle(color: textColor, fontSize: 16),

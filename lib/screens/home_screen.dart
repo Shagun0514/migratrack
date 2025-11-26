@@ -10,7 +10,7 @@ class HomeScreen extends StatefulWidget {
   final Map<DateTime, DateTimeRange> savedAttacks;
 
   const HomeScreen({
-    super.key, 
+    super.key,
     required this.userName,
     required this.dailyLogs,
     required this.updateDailyLog,
@@ -22,7 +22,12 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  
+  // Add state for quick inputs
+  double _waterIntake = 2.0;
+  double _sleepHours = 7.0;
+  bool _hadAlcohol = false;
+  bool _hadCaffeine = false; // Default set to false (not ticked)
+  bool _didExercise = false;
   DateTime get _todayKey {
     final now = DateTime.now();
     return DateTime(now.year, now.month, now.day);
@@ -40,18 +45,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
     // Get all attack dates
     final attackDates = widget.savedAttacks.keys.toList();
-    
+
     // Sort them to find the most recent (latest) one
-    attackDates.sort((a, b) => b.compareTo(a)); 
+    attackDates.sort((a, b) => b.compareTo(a));
     final lastAttackDate = attackDates.first;
 
     // Get today's date (with time reset to 00:00)
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    
+
     // Calculate the difference in days
     final difference = today.difference(lastAttackDate).inDays;
-    
+
     return difference.toString();
   }
   // --- END OF NEW FUNCTION ---
@@ -63,6 +68,16 @@ class _HomeScreenState extends State<HomeScreen> {
     final currentLog = _todayLog;
 
     return Scaffold(
+      appBar: AppBar(
+        title: const Text('MigraTrack'),
+        leading: IconButton(icon: const Icon(Icons.menu), onPressed: () {}),
+        actions: [
+          IconButton(
+              icon: const Icon(Icons.history_outlined), onPressed: () {}),
+          IconButton(
+              icon: const Icon(Icons.notifications_outlined), onPressed: () {}),
+        ],
+      ),
       body: Stack(
         children: [
           Image.asset(
@@ -73,9 +88,11 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Column(
             children: [
-              _buildHeader(context, theme, size), // This will now use the function
+              _buildHeader(
+                  context, theme, size), // This will now use the function
               Expanded(
                 child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   child: Container(
                     width: double.infinity,
                     decoration: const BoxDecoration(
@@ -104,23 +121,34 @@ class _HomeScreenState extends State<HomeScreen> {
                           height: 120,
                           child: ListView(
                             scrollDirection: Axis.horizontal,
+                            physics: const ClampingScrollPhysics(),
                             padding: const EdgeInsets.only(left: 24, right: 8),
                             children: [
                               // --- All your Quick Input Cards ---
                               _buildQuickInputCard(
                                 theme: theme,
                                 title: 'Water intake',
-                                imagePath: 'assets/images/water_intake_icon.png',
-                                child: Text('${currentLog.waterIntake.toStringAsFixed(1)} L', style: theme.textTheme.titleSmall?.copyWith(color: Colors.white)),
+                                imagePath:
+                                    'assets/images/water_intake_icon.png',
+                                child: Text(
+                                    '${currentLog.waterIntake.toStringAsFixed(1)} L',
+                                    style: theme.textTheme.titleSmall
+                                        ?.copyWith(color: Colors.white)),
                                 onTap: () async {
                                   final newValue = await _showSliderDialog(
-                                    title: 'Water Intake', 
-                                    imagePath: 'assets/images/water_intake_icon.png',
-                                    value: currentLog.waterIntake,
-                                    min: 0, max: 5, divisions: 10, unit: 'L'
-                                  );
+                                      title: 'Water Intake',
+                                      imagePath:
+                                          'assets/images/water_intake_icon.png',
+                                      value: currentLog.waterIntake,
+                                      min: 0,
+                                      max: 5,
+                                      divisions: 10,
+                                      unit: 'L');
                                   if (newValue != null) {
-                                    widget.updateDailyLog(_todayKey, currentLog.copyWith(waterIntake: newValue));
+                                    widget.updateDailyLog(
+                                        _todayKey,
+                                        currentLog.copyWith(
+                                            waterIntake: newValue));
                                   }
                                 },
                               ),
@@ -128,16 +156,25 @@ class _HomeScreenState extends State<HomeScreen> {
                                 theme: theme,
                                 title: 'Sleep hours',
                                 imagePath: 'assets/images/sleep_hours_icon.png',
-                                child: Text('${currentLog.sleepHours.toStringAsFixed(1)} hrs', style: theme.textTheme.titleSmall?.copyWith(color: Colors.white)),
+                                child: Text(
+                                    '${currentLog.sleepHours.toStringAsFixed(1)} hrs',
+                                    style: theme.textTheme.titleSmall
+                                        ?.copyWith(color: Colors.white)),
                                 onTap: () async {
                                   final newValue = await _showSliderDialog(
-                                    title: 'Sleep Hours', 
-                                    imagePath: 'assets/images/sleep_hours_icon.png',
-                                    value: currentLog.sleepHours,
-                                    min: 0, max: 12, divisions: 24, unit: 'hrs'
-                                  );
+                                      title: 'Sleep Hours',
+                                      imagePath:
+                                          'assets/images/sleep_hours_icon.png',
+                                      value: currentLog.sleepHours,
+                                      min: 0,
+                                      max: 12,
+                                      divisions: 24,
+                                      unit: 'hrs');
                                   if (newValue != null) {
-                                    widget.updateDailyLog(_todayKey, currentLog.copyWith(sleepHours: newValue));
+                                    widget.updateDailyLog(
+                                        _todayKey,
+                                        currentLog.copyWith(
+                                            sleepHours: newValue));
                                   }
                                 },
                               ),
@@ -145,15 +182,19 @@ class _HomeScreenState extends State<HomeScreen> {
                                 theme: theme,
                                 title: 'Caffeine',
                                 imagePath: 'assets/images/caffeine_icon.png',
-                                child: null, 
+                                child: null,
                                 onTap: () async {
                                   final newValue = await _showToggleDialog(
                                     title: 'Caffeine',
-                                    imagePath: 'assets/images/caffeine_icon.png',
+                                    imagePath:
+                                        'assets/images/caffeine_icon.png',
                                     currentValue: currentLog.hadCaffeine,
                                   );
                                   if (newValue != null) {
-                                    widget.updateDailyLog(_todayKey, currentLog.copyWith(hadCaffeine: newValue));
+                                    widget.updateDailyLog(
+                                        _todayKey,
+                                        currentLog.copyWith(
+                                            hadCaffeine: newValue));
                                   }
                                 },
                               ),
@@ -169,7 +210,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                     currentValue: currentLog.hadAlcohol,
                                   );
                                   if (newValue != null) {
-                                    widget.updateDailyLog(_todayKey, currentLog.copyWith(hadAlcohol: newValue));
+                                    widget.updateDailyLog(
+                                        _todayKey,
+                                        currentLog.copyWith(
+                                            hadAlcohol: newValue));
                                   }
                                 },
                               ),
@@ -180,17 +224,23 @@ class _HomeScreenState extends State<HomeScreen> {
                                 child: null,
                                 onTap: () async {
                                   final result = await _showExerciseDialog();
-                                  if (result != null && result['didExercise'] == true) {
-                                    widget.updateDailyLog(_todayKey, currentLog.copyWith(didExercise: true));
-                                  } else if (result != null && result['didExercise'] == false) {
-                                    widget.updateDailyLog(_todayKey, currentLog.copyWith(didExercise: false));
+                                  if (result != null &&
+                                      result['didExercise'] == true) {
+                                    widget.updateDailyLog(_todayKey,
+                                        currentLog.copyWith(didExercise: true));
+                                  } else if (result != null &&
+                                      result['didExercise'] == false) {
+                                    widget.updateDailyLog(
+                                        _todayKey,
+                                        currentLog.copyWith(
+                                            didExercise: false));
                                   }
                                 },
                               ),
                             ],
                           ),
                         ),
-                        
+
                         const SizedBox(height: 24),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -203,10 +253,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
+                        // Add constrained height with internal scroll
+// Weather Widget - No height constraint
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                          child: WeatherAdviceWidget(),
+                          child: const WeatherAdviceWidget(),
                         ),
+
                         const SizedBox(height: 100),
                       ],
                     ),
@@ -223,7 +276,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // --- Helper Widget for the Fixed Header (UPDATED) ---
   Widget _buildHeader(BuildContext context, ThemeData theme, Size size) {
     const double headerHeight = 250.0;
-    
+
     // --- 4. Call the calculation function ---
     final String days = _calculateDaysAttackFree();
     final String dayLabel = (days == "1") ? "day" : "days";
@@ -249,11 +302,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.menu, color: Colors.white, size: 30),
+                        icon: const Icon(Icons.menu,
+                            color: Colors.white, size: 30),
                         onPressed: () {},
                       ),
                       IconButton(
-                        icon: const Icon(Icons.notifications_none, color: Colors.white, size: 30),
+                        icon: const Icon(Icons.notifications_none,
+                            color: Colors.white, size: 30),
                         onPressed: () {},
                       ),
                     ],
@@ -275,10 +330,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       fontSize: 16,
                     ),
                   ),
-                  
+
                   // --- 5. Display the dynamic text ---
                   Text(
-                    days == "..." ? days : "$days $dayLabel", // Show "..." or "5 days"
+                    days == "..."
+                        ? days
+                        : "$days $dayLabel", // Show "..." or "5 days"
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 48,
@@ -319,11 +376,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 Image.asset(imagePath, width: 40, height: 40),
                 const SizedBox(height: 8),
                 SizedBox(
-                  height: 20, 
-                  child: Center(
-                    child: child ?? Container(),
-                  )
-                ), 
+                    height: 20,
+                    child: Center(
+                      child: child ?? Container(),
+                    )),
                 const SizedBox(height: 4),
                 Text(
                   title,
@@ -341,7 +397,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-  
+
   // --- Helper for Slider Dialog (Unchanged) ---
   Future<double?> _showSliderDialog({
     required String title,
@@ -360,18 +416,19 @@ class _HomeScreenState extends State<HomeScreen> {
           builder: (context, setDialogState) {
             return AlertDialog(
               backgroundColor: Theme.of(context).cardTheme.color,
-              title: Text(title, style: TextStyle(color: Theme.of(context).colorScheme.onBackground)),
+              title: Text(title,
+                  style: TextStyle(
+                      color: Theme.of(context).colorScheme.onBackground)),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Image.asset(imagePath, width: 60, height: 60),
                   const SizedBox(height: 16),
-                  Text(
-                    '${localValue.toStringAsFixed(1)} $unit', 
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      color: Theme.of(context).primaryColor
-                    )
-                  ),
+                  Text('${localValue.toStringAsFixed(1)} $unit',
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineMedium
+                          ?.copyWith(color: Theme.of(context).primaryColor)),
                   Slider(
                     value: localValue,
                     min: min,
@@ -454,7 +511,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final otherController = TextEditingController();
     bool isOther = false;
 
-    final List<String> exerciseOptions = ['Walking', 'Jogging', 'Yoga', 'Cycling', 'Other'];
+    final List<String> exerciseOptions = [
+      'Walking',
+      'Jogging',
+      'Yoga',
+      'Cycling',
+      'Other'
+    ];
 
     return showDialog<Map<String, dynamic>>(
       context: context,
@@ -469,9 +532,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Image.asset('assets/images/exercise_icon.png', width: 60, height: 60),
+                    Image.asset('assets/images/exercise_icon.png',
+                        width: 60, height: 60),
                     const SizedBox(height: 20),
-                    
                     DropdownButtonFormField<String>(
                       value: selectedExercise,
                       items: exerciseOptions.map((String value) {
@@ -488,10 +551,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                       decoration: const InputDecoration(
                         labelText: 'Exercise Type',
-                        filled: false, 
+                        filled: false,
                       ),
                     ),
-                    
                     if (isOther)
                       Padding(
                         padding: const EdgeInsets.only(top: 16.0),
@@ -503,15 +565,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       ),
-                    
                     const SizedBox(height: 20),
-                    
                     Text('Duration: ${duration.round()} minutes'),
                     Slider(
                       value: duration,
                       min: 0,
-                      max: 120, 
-                      divisions: 12, 
+                      max: 120,
+                      divisions: 12,
                       label: '${duration.round()} min',
                       onChanged: (newValue) {
                         setDialogState(() => duration = newValue);
@@ -523,14 +583,16 @@ class _HomeScreenState extends State<HomeScreen> {
               actions: [
                 TextButton(
                   child: const Text('Cancel'),
-                  onPressed: () => Navigator.pop(context, {'didExercise': false}),
+                  onPressed: () =>
+                      Navigator.pop(context, {'didExercise': false}),
                 ),
                 TextButton(
                   child: const Text('Save'),
                   onPressed: () {
                     Navigator.pop(context, {
                       'didExercise': true,
-                      'details': isOther ? otherController.text : selectedExercise,
+                      'details':
+                          isOther ? otherController.text : selectedExercise,
                       'duration': duration,
                     });
                   },

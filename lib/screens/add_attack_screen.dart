@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
-import 'package:intl/intl.dart';
+import 'package:migraineflutter/services/api_service.dart';
 import 'package:migraineflutter/models/daily_log.dart';
 
 class AddAttackScreen extends StatefulWidget {
@@ -20,13 +20,14 @@ class AddAttackScreen extends StatefulWidget {
 }
 
 class _AddAttackScreenState extends State<AddAttackScreen> {
-  // --- State Variables ---
-  DateTime _focusedDay = DateTime.now();
-  DateTime? _startDate;
-  DateTime? _endDate;
-  RangeSelectionMode _rangeSelectionMode = RangeSelectionMode.toggledOn;
+  final ApiService _apiService = ApiService();
+  final _scrollController = ScrollController();
+  final _symptomsKey = GlobalKey();
+  bool _isLoading = false;
 
-  DailyLog? _selectedDayLog;
+  DateTime _focusedDay = DateTime.now();
+  DateTime? _pendingDay;
+
   final Map<String, int> _selectedSymptoms = {};
   final List<String> _symptoms = [
     'Nausea',
@@ -42,433 +43,269 @@ class _AddAttackScreenState extends State<AddAttackScreen> {
     'Fatigue'
   ];
 
-  // --- Calendar Functions ---
-  void _onDaySelected(DateTime selectedDay, DateTime focusedDay) {
-    // This logic allows selecting a single day or a range
-    if (!isSameDay(_startDate, selectedDay)) {
-      if (_startDate == null) {
-        _startDate = selectedDay;
-        _endDate = selectedDay;
-      } else if (_startDate != null && _endDate == _startDate) {
-        if (selectedDay.isAfter(_startDate!)) {
-          _endDate = selectedDay;
-        } else {
-          _startDate = selectedDay;
-        }
-      } else {
-        _startDate = selectedDay;
-        _endDate = selectedDay;
-      }
-    }
+  int _duration = 0;
+  int _intensity = 0;
+  final TextEditingController _notesController = TextEditingController();
 
-    _focusedDay = focusedDay;
+  List<DateTime> get _migraineDays => widget.savedAttacks.keys
+      .map((d) => DateTime(d.year, d.month, d.day))
+      .toList();
 
-    // Check for today's log
-    final dateKey =
-        DateTime(selectedDay.year, selectedDay.month, selectedDay.day);
-    final todayKey =
-        DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
-
-    if (isSameDay(dateKey, todayKey)) {
-      _selectedDayLog = widget.dailyLogs[dateKey];
-    } else {
-      _selectedDayLog = null;
-    }
-    setState(() {});
-  }
-
-  // --- NEW: Function to show Month/Year Picker ---
-  void _showMonthYearPicker(BuildContext context) {
-    showDatePicker(
-      context: context,
-      initialDate: _focusedDay,
-      firstDate: DateTime(2000), // Your range start
-      lastDate: DateTime(3000), // Your range end
-      initialDatePickerMode: DatePickerMode.year, // Start with year selection
-    ).then((pickedDate) {
-      // When a date is picked, move the calendar to that month
-      if (pickedDate != null) {
-        setState(() {
-          _focusedDay = pickedDate;
-        });
+  void _scrollToSymptoms() {
+    Future.delayed(const Duration(milliseconds: 300), () {
+      if (_symptomsKey.currentContext != null) {
+        Scrollable.ensureVisible(
+          _symptomsKey.currentContext!,
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeInOut,
+        );
       }
     });
   }
 
-  // --- Symptom Severity Pop-up Function ---
-  void _showSeverityDialog(String symptom) {
+  void _promptForMigraine(DateTime selectedDay, DateTime focusedDay) {
     showDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          backgroundColor: Colors.white,
-          title: Text('How intense was your $symptom?'),
-          content: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              IconButton(
-                icon: Icon(Icons.sentiment_satisfied,
-                    color: Colors.green, size: 35),
-                onPressed: () {
-                  setState(() => _selectedSymptoms[symptom] = 0); // Low
-                  Navigator.pop(context);
-                },
-              ),
-              IconButton(
-                icon: Icon(Icons.sentiment_neutral,
-                    color: Colors.orange, size: 35),
-                onPressed: () {
-                  setState(() => _selectedSymptoms[symptom] = 1); // Medium
-                  Navigator.pop(context);
-                },
-              ),
-              IconButton(
-                icon: Icon(Icons.sentiment_very_dissatisfied,
-                    color: Colors.red, size: 35),
-                onPressed: () {
-                  setState(() => _selectedSymptoms[symptom] = 2); // High
-                  Navigator.pop(context);
-                },
-              ),
-            ],
+      builder: (context) => AlertDialog(
+        title: const Text("Log a Migraine?"),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("No"),
           ),
-        );
-      },
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              setState(() {
+                _pendingDay = selectedDay;
+                _focusedDay = focusedDay;
+              });
+              _scrollToSymptoms();
+            },
+            child: const Text("Yes, log it"),
+          ),
+        ],
+      ),
     );
   }
 
-  // --- Save Attack Function ---
-  void _saveAttack() {
-    if (_startDate == null || _endDate == null) {
+  void _showIntensityDialog(String symptom) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text("How intense was your $symptom?"),
+        content: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.sentiment_satisfied, color: Colors.green),
+              onPressed: () {
+                setState(() => _selectedSymptoms[symptom] = 0);
+                Navigator.pop(context);
+              },
+            ),
+            IconButton(
+              icon: const Icon(Icons.sentiment_neutral, color: Colors.orange),
+              onPressed: () {
+                setState(() => _selectedSymptoms[symptom] = 1);
+                Navigator.pop(context);
+              },
+            ),
+            IconButton(
+              icon: const Icon(Icons.sentiment_very_dissatisfied,
+                  color: Colors.red),
+              onPressed: () {
+                setState(() => _selectedSymptoms[symptom] = 2);
+                Navigator.pop(context);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _saveAttack() async {
+    if (_pendingDay == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a start and end date.')),
+        const SnackBar(content: Text("Please select a date.")),
       );
       return;
     }
-    widget.onSaveAttack(DateTimeRange(start: _startDate!, end: _endDate!));
-    setState(() {
-      _startDate = null;
-      _endDate = null;
-      _selectedSymptoms.clear();
-      _selectedDayLog = null;
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-          content: Text('Attack saved!'), backgroundColor: Colors.green),
-    );
+
+    if (_selectedSymptoms.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please select at least one symptom.")),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      final response = await _apiService.logAttack(
+        date: _pendingDay!,
+        symptoms: _selectedSymptoms,
+        duration: _duration,
+        intensity: _intensity,
+        notes: _notesController.text.isNotEmpty ? _notesController.text : null,
+      );
+
+      if (!mounted) return;
+
+      if (response['success'] == true) {
+        Navigator.pop(context, true);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(response['message'] ?? "Error saving attack")),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Error: $e")),
+        );
+      }
+    }
+
+    setState(() => _isLoading = false);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final size = MediaQuery.of(context).size;
 
     return Scaffold(
-      body: Stack(
-        children: [
-          Image.asset(
-            'assets/images/light_blue_gradient_bg.png',
-            height: size.height,
-            width: size.width,
-            fit: BoxFit.cover,
-          ),
-          Column(
-            children: [
-              _buildHeader(context, theme, size),
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Container(
-                    width: double.infinity,
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.only(
-                        topLeft: Radius.circular(30),
-                        topRight: Radius.circular(30),
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(24.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Log Attack Dates',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              color: theme.colorScheme.onBackground,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Card(
-                            clipBehavior: Clip.antiAlias,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                side: BorderSide(color: Colors.grey[200]!)),
-                            child: TableCalendar(
-                              firstDay: DateTime(2000, 1, 1),
-                              lastDay: DateTime(3000, 12, 31),
-                              focusedDay: _focusedDay,
-                              selectedDayPredicate: (day) =>
-                                  isSameDay(_startDate, day),
-                              rangeStartDay: _startDate,
-                              rangeEndDay: _endDate,
-                              rangeSelectionMode: _rangeSelectionMode,
-                              onDaySelected: _onDaySelected,
-                              onRangeSelected: (start, end, focused) {
-                                setState(() {
-                                  _startDate = start;
-                                  _endDate = end ?? start;
-                                  _focusedDay = focused;
-                                });
-                              },
-                              enabledDayPredicate: (day) {
-                                return !day.isAfter(DateTime.now());
-                              },
-                              headerStyle: HeaderStyle(
-                                titleCentered: true,
-                                formatButtonVisible: false,
-                                decoration: BoxDecoration(
-                                  color: Colors.grey[100],
-                                ),
-                                titleTextStyle: const TextStyle(fontSize: 0),
-                              ),
-                              calendarBuilders: CalendarBuilders(
-                                // --- THIS IS THE FIX ---
-                                headerTitleBuilder: (context, day) {
-                                  return GestureDetector(
-                                    onTap: () {
-                                      _showMonthYearPicker(context);
-                                    },
-                                    child: Container(
-                                      color: Colors.grey[
-                                          100], // Makes the whole area tappable
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 8.0),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Text(
-                                            DateFormat.yMMMM().format(day),
-                                            style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 18),
-                                          ),
-                                          const Icon(Icons.arrow_drop_down),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                },
-                                // --- END OF FIX ---
-
-                                disabledBuilder: (context, day, focusedDay) {
-                                  return Center(
-                                    child: Text(
-                                      day.day.toString(),
-                                      style: TextStyle(color: Colors.grey[400]),
-                                    ),
-                                  );
-                                },
-
-                                defaultBuilder: (context, day, focusedDay) {
-                                  final dateKey =
-                                      DateTime(day.year, day.month, day.day);
-                                  if (widget.savedAttacks
-                                      .containsKey(dateKey)) {
-                                    return Container(
-                                      decoration: BoxDecoration(
-                                        border: Border.all(
-                                            color: theme.primaryColor,
-                                            width: 2),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: Center(
-                                          child: Text(day.day.toString())),
-                                    );
-                                  }
-                                  return null;
-                                },
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 30),
-                          Text(
-                            'What were your symptoms?',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              color: theme.colorScheme.onBackground,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Wrap(
-                            spacing: 8.0,
-                            runSpacing: 8.0,
-                            children: _symptoms.map((symptom) {
-                              final isSelected =
-                                  _selectedSymptoms.containsKey(symptom);
-                              return FilterChip(
-                                label: Text(symptom),
-                                selected: isSelected,
-                                onSelected: (selected) {
-                                  setState(() {
-                                    if (selected) {
-                                      _showSeverityDialog(symptom);
-                                    } else {
-                                      _selectedSymptoms.remove(symptom);
-                                    }
-                                  });
-                                },
-                                selectedColor:
-                                    theme.primaryColor.withOpacity(0.2),
-                                checkmarkColor: theme.primaryColor,
-                                labelStyle: TextStyle(
-                                  color: isSelected
-                                      ? theme.primaryColor
-                                      : Colors.grey[700],
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(20),
-                                  side: BorderSide(
-                                    color: isSelected
-                                        ? theme.primaryColor
-                                        : Colors.grey[300]!,
-                                  ),
-                                ),
-                                backgroundColor: Colors.white,
-                              );
-                            }).toList(),
-                          ),
-                          if (_selectedDayLog != null)
-                            _buildDailyLogSummary(_selectedDayLog!, theme),
-                          const SizedBox(height: 40),
-                          ElevatedButton(
-                            onPressed: _saveAttack,
-                            child: const Text('Save Attack'),
-                          ),
-                        ],
-                      ),
-                    ),
+      appBar: AppBar(
+        title: const Text("Log a New Attack"),
+      ),
+      body: SingleChildScrollView(
+        controller: _scrollController,
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ==========================
+            // CALENDAR
+            // ==========================
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: TableCalendar(
+                headerStyle: HeaderStyle(
+                  formatButtonVisible: false,
+                  titleCentered: true,
+                  titleTextStyle:
+                      const TextStyle(color: Colors.white, fontSize: 18),
+                  leftChevronIcon:
+                      const Icon(Icons.chevron_left, color: Colors.white),
+                  rightChevronIcon:
+                      const Icon(Icons.chevron_right, color: Colors.white),
+                ),
+                daysOfWeekStyle: const DaysOfWeekStyle(
+                  weekdayStyle: TextStyle(color: Colors.white70),
+                  weekendStyle: TextStyle(color: Colors.white70),
+                ),
+                calendarStyle: CalendarStyle(
+                  defaultTextStyle: const TextStyle(color: Colors.white),
+                  weekendTextStyle: const TextStyle(color: Colors.white),
+                  outsideTextStyle: const TextStyle(color: Colors.white30),
+                  todayDecoration:
+                      const BoxDecoration(color: Colors.transparent),
+                  todayTextStyle: TextStyle(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+                firstDay: DateTime(2012),
+                lastDay: DateTime(2070),
+                focusedDay: _focusedDay,
+                selectedDayPredicate: (day) => isSameDay(_pendingDay, day),
+                onDaySelected: (day, focused) {
+                  _promptForMigraine(day, focused);
+                },
+                enabledDayPredicate: (d) => !d.isAfter(DateTime.now()),
 
-  // --- Helper Widget for the Fixed Header ---
-  Widget _buildHeader(BuildContext context, ThemeData theme, Size size) {
-    const double headerHeight = 150.0;
-    return Container(
-      height: headerHeight,
-      width: size.width,
-      child: Stack(
-        children: [
-          Image.asset(
-            'assets/images/blue_header_curve.png',
-            height: headerHeight,
-            width: size.width,
-            fit: BoxFit.cover,
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.only(left: 16.0, right: 24.0),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.arrow_back, color: Colors.white),
-                        onPressed: () => Navigator.pop(context),
-                      ),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Text(
-                          'Log a New Attack',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
+                // FIXED calendarBuilders
+                calendarBuilders: CalendarBuilders(
+                  defaultBuilder: (context, day, _) {
+                    if (_migraineDays.any((d) => isSameDay(d, day))) {
+                      return Container(
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                              color: theme.colorScheme.primary, width: 2),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Center(
+                          child: Text(
+                            "${day.day}",
+                            style: const TextStyle(color: Colors.white),
                           ),
                         ),
-                      ),
-                      Image.asset(
-                        'assets/images/doctor_clipboard_icon.png',
-                        height: 60,
-                      )
-                    ],
-                  ),
-                ],
+                      );
+                    }
+                    return null;
+                  },
+                ),
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
 
-  // --- Helper Widget for Today's Log Summary ---
-  Widget _buildDailyLogSummary(DailyLog log, ThemeData theme) {
-    return Container(
-      margin: const EdgeInsets.only(top: 30.0),
-      padding: const EdgeInsets.all(16.0),
-      decoration: BoxDecoration(
-        color: Colors.grey[100],
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            "Today's Log",
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: theme.colorScheme.onBackground,
-              fontWeight: FontWeight.bold,
+            const SizedBox(height: 24),
+
+            // ==========================
+            // SYMPTOMS
+            // ==========================
+            Text(
+              'What were your symptoms?',
+              key: _symptomsKey,
+              style: theme.textTheme.titleLarge,
             ),
-          ),
-          const SizedBox(height: 12),
-          _buildLogSummaryRow(theme, Icons.water_drop_outlined, 'Water Intake',
-              '${log.waterIntake.toStringAsFixed(1)} L'),
-          _buildLogSummaryRow(theme, Icons.bedtime_outlined, 'Sleep',
-              '${log.sleepHours.toStringAsFixed(1)} hrs'),
-          _buildLogSummaryRow(theme, Icons.coffee_outlined, 'Caffeine',
-              log.hadCaffeine ? 'Yes' : 'No'),
-          _buildLogSummaryRow(theme, Icons.liquor_outlined, 'Alcohol',
-              log.hadAlcohol ? 'Yes' : 'No'),
-          _buildLogSummaryRow(theme, Icons.directions_walk_outlined, 'Exercise',
-              log.didExercise ? 'Yes' : 'No'),
-        ],
+            const SizedBox(height: 8),
+
+            Wrap(
+              spacing: 8,
+              children: _symptoms.map((s) {
+                final selected = _selectedSymptoms.containsKey(s);
+                return FilterChip(
+                  label: Text(s),
+                  selected: selected,
+                  onSelected: (v) {
+                    if (v) {
+                      _showIntensityDialog(s);
+                    } else {
+                      setState(() => _selectedSymptoms.remove(s));
+                    }
+                  },
+                  backgroundColor: Colors.grey[800],
+                  selectedColor: theme.colorScheme.primary,
+                  labelStyle: const TextStyle(color: Colors.white),
+                  checkmarkColor: Colors.white,
+                );
+              }).toList(),
+            ),
+
+            const SizedBox(height: 40),
+
+            // ==========================
+            // SAVE BUTTON
+            // ==========================
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(double.infinity, 50),
+              ),
+              onPressed: _saveAttack,
+              child: const Text(
+                'Save Attack',
+                style: TextStyle(fontSize: 18),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  // --- Helper for formatting a single log row ---
-  Widget _buildLogSummaryRow(
-      ThemeData theme, IconData icon, String title, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: Row(
-        children: [
-          Icon(icon, color: theme.primaryColor, size: 20),
-          const SizedBox(width: 12),
-          Text('$title:', style: const TextStyle(fontWeight: FontWeight.w600)),
-          const SizedBox(width: 8),
-          Text(value),
-        ],
-      ),
-    );
-  }
-
-  // --- Helper to check if two dates are the same day ---
   bool isSameDay(DateTime? a, DateTime? b) {
-    if (a == null || b == null) {
-      return false;
-    }
+    if (a == null || b == null) return false;
     return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 }
