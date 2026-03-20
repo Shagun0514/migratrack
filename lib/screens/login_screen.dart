@@ -89,7 +89,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         fontFamily: 'MigraTrackFont',
                         fontSize: 32,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: const Color.fromARGB(255, 56, 56, 56),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -117,7 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     // Email
                     TextFormField(
                       controller: _emailController,
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: Color.fromARGB(255, 9, 0, 0)),
                       decoration: InputDecoration(
                         labelText: 'Email',
                         labelStyle: TextStyle(color: Colors.grey[400]),
@@ -140,7 +140,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: Color.fromARGB(255, 10, 0, 0)),
                       decoration: InputDecoration(
                         labelText: 'Password',
                         labelStyle: TextStyle(color: Colors.grey[400]),

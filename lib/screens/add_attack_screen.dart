@@ -44,7 +44,7 @@ class _AddAttackScreenState extends State<AddAttackScreen> {
   ];
 
   int _duration = 0;
-  int _intensity = 0;
+  int _intensity = 1;
   final TextEditingController _notesController = TextEditingController();
 
   List<DateTime> get _migraineDays => widget.savedAttacks.keys
@@ -195,11 +195,11 @@ class _AddAttackScreenState extends State<AddAttackScreen> {
                   formatButtonVisible: false,
                   titleCentered: true,
                   titleTextStyle:
-                      const TextStyle(color: Colors.white, fontSize: 18),
+                      const TextStyle(color: Color.fromARGB(255, 0, 0, 0), fontSize: 18),
                   leftChevronIcon:
-                      const Icon(Icons.chevron_left, color: Colors.white),
+                      const Icon(Icons.chevron_left, color: Color.fromARGB(255, 19, 6, 6)),
                   rightChevronIcon:
-                      const Icon(Icons.chevron_right, color: Colors.white),
+                      const Icon(Icons.chevron_right, color: Color.fromARGB(255, 13, 6, 6)),
                 ),
                 daysOfWeekStyle: const DaysOfWeekStyle(
                   weekdayStyle: TextStyle(color: Colors.white70),

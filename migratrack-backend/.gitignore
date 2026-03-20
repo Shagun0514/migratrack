@@ -1,0 +1,21 @@
+# 🔐 Secrets
+.env
+
+# Node backend
+migratrack-backend/node_modules/
+migratrack-backend/.env
+
+# Flutter
+.dart_tool/
+.build/
+.packages
+pubspec.lock
+
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

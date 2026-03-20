@@ -32,7 +32,7 @@ class ApiService {
           'date': date.toIso8601String(),
           'symptoms': symptoms,
           'duration': duration,
-          'intensity': intensity,
+          'intensity': (intensity == null || intensity == 0) ? 1 : intensity,
           'notes': notes,
         }),
       );
